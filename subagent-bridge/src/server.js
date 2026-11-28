@@ -6,8 +6,8 @@ import { createBridgeRuntime } from "./runtime/bridge-runtime.js";
 
 const processCwdAtStartup = process.cwd();
 const configuration = loadRuntimeConfiguration();
-ensureRuntimeDirectories(configuration);
 const trustedWorkspace = resolveTrustedWorkspace(configuration);
+ensureRuntimeDirectories(configuration);
 const runtime = createBridgeRuntime({ configuration });
 const server = createSubagentMcpServer({ runtime, configuration, trustedWorkspace, processCwdAtStartup, enableOrchestratorApproval: isOrchestratorApprovalEnabled(process.env) });
 const transport = new StdioServerTransport();

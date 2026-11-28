@@ -23,7 +23,7 @@ const managedServerValues = [
   { key: ["mcp_servers", "hades-orchestrator", "env_vars"], value: () => [...environmentNames] },
   { key: ["mcp_servers", "hades-orchestrator", "startup_timeout_sec"], value: () => 30 },
   { key: ["mcp_servers", "hades-orchestrator", "tool_timeout_sec"], value: () => 3600 },
-  { key: ["mcp_servers", "hades-orchestrator", "required"], value: () => true },
+  { key: ["mcp_servers", "hades-orchestrator", "required"], value: (_, requiredAtStartup) => requiredAtStartup },
   { key: ["mcp_servers", "hades-orchestrator", "env", "SUBAGENT_BRIDGE_TRUSTED_WORKSPACE"], value: () => "." },
   { key: ["mcp_servers", "hades-orchestrator", "env", "SUBAGENT_BRIDGE_ORCHESTRATOR_APPROVAL"], value: () => "1" }
 ];
@@ -474,8 +474,8 @@ function parseTomlDocument(text) {
   return { source, hasBom, lines, tables, assignments };
 }
 
-function getManagedValues(projectRoot) {
-  return managedServerValues.map(({ key, value }) => ({ key, value: value(projectRoot) }));
+function getManagedValues(projectRoot, requiredAtStartup) {
+  return managedServerValues.map(({ key, value }) => ({ key, value: value(projectRoot, requiredAtStartup) }));
 }
 
 function sameResolvedPath(actual, expected) {
@@ -537,12 +537,14 @@ function existingManagedValues(parsed) {
   return new Map([...parsed.assignments.entries()].filter(([, assignment]) => assignment.key[0] === "mcp_servers" && assignment.key[1] === "hades-orchestrator"));
 }
 
-function createPlan(projectRoot) {
+function createPlan(projectRoot, { requiredAtStartup } = {}) {
+  if (requiredAtStartup !== undefined && typeof requiredAtStartup !== "boolean") throw new TypeError("Hades startup requirement must be a boolean");
   const planPaths = createConfigurationPath(projectRoot);
   const configuration = readConfiguration(planPaths);
   const parsed = parseTomlDocument(configuration.text);
-  const desiredValues = getManagedValues(planPaths.projectRoot);
   const currentValues = existingManagedValues(parsed);
+  const existingRequirement = currentValues.get(keyId(["mcp_servers", "hades-orchestrator", "required"]))?.value;
+  const desiredValues = getManagedValues(planPaths.projectRoot, requiredAtStartup ?? (existingRequirement !== false));
   const changes = desiredValues.map(({ key, value }) => {
     const current = currentValues.get(keyId(key));
     return { key: key.slice(2).join("."), operation: current === undefined ? "add" : managedValueMatches(key, current.value, value, planPaths.projectRoot) ? "match" : "update" };
@@ -559,6 +561,7 @@ function createPlan(projectRoot) {
     originalParentIdentity: configuration.parentIdentity,
     parsed,
     desiredValues,
+    requiredAtStartup: typeof existingRequirement === "boolean" ? existingRequirement : null,
     changes,
     unknownFields,
     nextBytes: null
@@ -609,7 +612,7 @@ function createNextText(plan) {
     if (tableLines.get(envTableKey)) throw new Error("Hades MCP env table exists without its parent table");
     const currentText = parsed.source;
     const separator = currentText.length === 0 ? "" : currentText.endsWith(newline) ? newline : `${newline}${newline}`;
-    return `${parsed.hasBom ? "\ufeff" : ""}${currentText}${separator}${renderManagedBlock(plan.projectRoot, newline)}${newline}`;
+    return `${parsed.hasBom ? "\ufeff" : ""}${currentText}${separator}${renderManagedBlock(desiredValues, newline)}${newline}`;
   }
   const orderedAdditions = [...additionsByTable.entries()].sort((left, right) => {
     const leftLine = tableLines.get(left[0])?.lineStart ?? -1;
@@ -639,8 +642,7 @@ function createNextText(plan) {
   return `${parsed.hasBom ? "\ufeff" : ""}${result}`;
 }
 
-function renderManagedBlock(projectRoot, newline) {
-  const entries = getManagedValues(projectRoot);
+function renderManagedBlock(entries, newline) {
   const baseEntries = entries.filter((entry) => entry.key.length === 3);
   const environmentEntries = entries.filter((entry) => entry.key.length === 4);
   return [
@@ -659,6 +661,9 @@ function configurationSummary(plan, action, status, details = {}) {
     action,
     projectMcpReady: status === "ready" || status === "unchanged" || status === "written",
     status,
+    hadesRequiredAtStartup: status === "written"
+      ? plan.desiredValues.find(({ key }) => key[2] === "required").value
+      : plan.requiredAtStartup,
     publicationState: details.publicationState || (status === "written" ? "published" : "not_attempted"),
     failureStage: details.failureStage || null,
     cleanupStatus: details.cleanupStatus || "not_needed",
@@ -684,8 +689,15 @@ export function inspectCodexProjectConfiguration(projectRoot) {
   return configurationSummary(plan, "check", needsWrite ? "needs_update" : "ready");
 }
 
-export function prepareCodexProjectConfiguration(projectRoot) {
+export function readCodexProjectPolicyOverride(projectRoot) {
   const plan = createPlan(projectRoot);
+  const policyOverride = plan.parsed.assignments.get(keyId(["mcp_servers", "hades-orchestrator", "env", "ORCHESTRATOR_CONFIG"]))?.value;
+  if (policyOverride !== undefined && typeof policyOverride !== "string") throw new Error("Invalid Hades policy path override");
+  return policyOverride ? path.resolve(plan.projectRoot, policyOverride) : null;
+}
+
+export function prepareCodexProjectConfiguration(projectRoot, options) {
+  const plan = createPlan(projectRoot, options);
   plan.nextBytes = Buffer.from(createNextText(plan), "utf8");
   return plan;
 }
@@ -1005,8 +1017,8 @@ export async function publishCodexProjectConfiguration(plan) {
   return { ...result, lockStatus };
 }
 
-export async function applyCodexProjectConfiguration(projectRoot) {
-  return publishCodexProjectConfiguration(prepareCodexProjectConfiguration(projectRoot));
+export async function applyCodexProjectConfiguration(projectRoot, options) {
+  return publishCodexProjectConfiguration(prepareCodexProjectConfiguration(projectRoot, options));
 }
 
 export function getCodexProjectRoot(scriptPath) {

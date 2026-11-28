@@ -406,17 +406,17 @@ export function validateWorkspace(workspace, allowedRoots, deniedRoots = []) {
     return normalizedWorkspace === normalizedRoot || normalizedWorkspace.startsWith(`${normalizedRoot}${path.sep}`);
   });
   if (denied) {
-    throw new Error(`Workspace korunan kökün içinde: ${resolvedWorkspace}`);
+    throw Object.assign(new Error(`Workspace korunan kökün içinde: ${resolvedWorkspace}`), { code: "workspace_denied" });
   }
   const allowed = allowedRoots.some((root) => {
     const normalizedRoot = normalizeForComparison(resolveForComparison(root));
     return normalizedWorkspace === normalizedRoot || normalizedWorkspace.startsWith(`${normalizedRoot}${path.sep}`);
   });
   if (!allowed) {
-    throw new Error(`Workspace izinli köklerin dışında: ${resolvedWorkspace}`);
+    throw Object.assign(new Error(`Workspace izinli köklerin dışında: ${resolvedWorkspace}`), { code: "workspace_outside_allowed_roots" });
   }
   if (!fs.existsSync(resolvedWorkspace) || !fs.statSync(resolvedWorkspace).isDirectory()) {
-    throw new Error(`Workspace bulunamadı: ${resolvedWorkspace}`);
+    throw Object.assign(new Error(`Workspace bulunamadı: ${resolvedWorkspace}`), { code: "workspace_missing" });
   }
   return resolvedWorkspace;
 }

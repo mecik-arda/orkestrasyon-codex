@@ -162,7 +162,7 @@ test("WEB-04: envelope unknown ve yetki alanlarini kabul etmez", () => {
 
 test("WEB-05: subagent sonucu webEvidence'i pasif optional alan olarak kabul eder", () => {
   const webEvidence = createUntrustedWebEvidenceEnvelope(validInput());
-  const result = createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high", {
+  const result = createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high", {
     result: "advisory result",
     webEvidence
   });
@@ -179,7 +179,7 @@ test("WEB-05: subagent sonucu webEvidence'i pasif optional alan olarak kabul ede
     executionId: "execution",
     backend: "antigravity",
     prompt: "read only",
-    model: "gemini-3.8-flash-high",
+    model: "gemini-4-hydrogen-high",
     mode: "read_only",
     workspace: "C:\\workspace",
     delegationDepth: 0,
@@ -191,14 +191,14 @@ test("WEB-05: subagent sonucu webEvidence'i pasif optional alan olarak kabul ede
 
 test("WEB-06: core result alt nesnelerinde bilinmeyen alanlar kabul edilmez", () => {
   const webEvidence = createUntrustedWebEvidenceEnvelope(validInput());
-  const result = createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high", { webEvidence });
+  const result = createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high", { webEvidence });
 
   assert.equal(validateSubagentResult({ ...result, metrics: { ...result.metrics, tool: "read_url" } }).success, false);
   assert.equal(validateSubagentResult({ ...result, artifacts: { summary: "safe", command: "rm -rf" } }).success, false);
   assert.equal(validateSubagentResult({ ...result, webEvidence: null }).success, true);
   assert.equal(validateSubagentResult({ ...result, metrics: { ...result.metrics, fallbacks: 1 } }).success, true);
-  assert.equal(Object.hasOwn(createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high"), "webEvidence"), false);
-  assert.equal(Object.hasOwn(createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high", { webEvidence: null }), "webEvidence"), true);
+  assert.equal(Object.hasOwn(createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high"), "webEvidence"), false);
+  assert.equal(Object.hasOwn(createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high", { webEvidence: null }), "webEvidence"), true);
 });
 
 test("WEB-07: containsWebMarkup etkin etiketleri yakalar ve mesru metni yanlis isaretlemez", async () => {

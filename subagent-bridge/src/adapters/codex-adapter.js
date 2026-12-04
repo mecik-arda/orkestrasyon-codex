@@ -8,6 +8,18 @@ import { createJsonlOutputReducer } from "../services/jsonl-output-reducer.js";
 
 const activeExecutionHandles = new Map();
 const FORBIDDEN_EXTERNAL_PROVIDER_MODEL_PATTERN = /^(?:google\/gemini-|deepseek\/)/i;
+const CODEX_SUPPORTED_MODEL_IDS = new Set([
+  "gpt-5.6-luna",
+  "gpt-5.6-terra",
+  "gpt-5.6-sol",
+  "gpt-6-astra",
+  "gpt-6-luna",
+  "gpt-6-sol",
+  "gpt-6.1-sol",
+  "gpt-6.1-terra",
+  "gpt-6.2-astra",
+  "gpt-6.2-sol"
+]);
 const structuredRateLimitCodes = new Set(["rate_limited", "too_many_requests", "resource_exhausted"]);
 
 function parseCodexEvents(stdout) {
@@ -42,7 +54,7 @@ function isCodexRateLimitEvent(event) {
   return structuredRateLimitCodes.has(code);
 }
 
-function resolveCodexModel(alias) {
+function resolveCodexModel(alias, allowedModels) {
   if (alias === "default") {
     return { valid: true, model: null };
   }
@@ -55,6 +67,12 @@ function resolveCodexModel(alias) {
   }
   if (FORBIDDEN_EXTERNAL_PROVIDER_MODEL_PATTERN.test(model)) {
     return { valid: false, error: "external provider model IDs are not supported by CodexAdapter" };
+  }
+  if (!CODEX_SUPPORTED_MODEL_IDS.has(model)) {
+    return { valid: false, error: `unsupported Codex model ID: "${model}"` };
+  }
+  if (Array.isArray(allowedModels) && !allowedModels.includes(model)) {
+    return { valid: false, error: `Codex model ID is not enabled in the allowlist: "${model}"` };
   }
   return { valid: true, model };
 }
@@ -213,7 +231,7 @@ function createCodexDiagnostics(errorClass, { classification = null, error = nul
 }
 
 function buildCodexArgs(request, configuration) {
-  const model = resolveCodexModel(request.model || "default");
+  const model = resolveCodexModel(request.model || "default", configuration?.codex?.allowedModels);
   if (!model.valid) {
     throw Object.assign(new Error(model.error), { failureClass: "invalid_model" });
   }
@@ -299,7 +317,7 @@ export function createCodexAdapter(configuration, dependencies = {}) {
 
     async execute(request) {
       const startedAt = Date.now();
-      const model = resolveCodexModel(request.model || "default");
+      const model = resolveCodexModel(request.model || "default", configuration?.codex?.allowedModels);
       if (!model.valid) {
         return createFailureSubagentResult("codex", request.model || "unknown", {
           error: model.error,
@@ -484,4 +502,4 @@ export function createCodexAdapter(configuration, dependencies = {}) {
   };
 }
 
-export { resolveCodexModel, classifyCodexError, parseCodexOutput, buildCodexArgs };
+export { CODEX_SUPPORTED_MODEL_IDS, resolveCodexModel, classifyCodexError, parseCodexOutput, buildCodexArgs };

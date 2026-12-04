@@ -148,21 +148,24 @@
         "cacheable": true
       },
       "web_research_fast": {
-        "target": "gemini_flash",
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_low",
         "mode": "read_only",
         "priority": 25,
         "cacheable": true,
         "webEvidenceRequired": true
       },
       "web_research": {
-        "target": "gemini_flash",
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_medium",
         "mode": "read_only",
         "priority": 20,
         "cacheable": true,
         "webEvidenceRequired": true
       },
       "file_audit": {
-        "target": "gemini_flash",
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_medium",
         "mode": "read_only",
         "priority": 20,
         "cacheable": true
@@ -195,6 +198,34 @@
         "priority": 10,
         "cacheable": false,
         "fallbackTargets": []
+      },
+      "gemini4_hydrogen_low": {
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_low",
+        "mode": "read_only",
+        "priority": 26,
+        "cacheable": true
+      },
+      "gemini4_hydrogen_medium": {
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_medium",
+        "mode": "read_only",
+        "priority": 25,
+        "cacheable": true
+      },
+      "gemini4_hydrogen_high": {
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_high",
+        "mode": "read_only",
+        "priority": 24,
+        "cacheable": true
+      },
+      "gemini4_hydrogen_xhigh": {
+        "target": "antigravity",
+        "model": "gemini_4_hydrogen_xhigh",
+        "mode": "read_only",
+        "priority": 19,
+        "cacheable": true
       },
       "critical_implementation": {
         "target": "codex",
@@ -230,6 +261,35 @@
         "model": "gpt-6.1-sol",
         "mode": "read_only",
         "priority": 13,
+        "cacheable": true
+      },
+      "terra61_review": {
+        "target": "codex",
+        "model": "gpt-6.1-terra",
+        "mode": "read_only",
+        "priority": 14,
+        "cacheable": true
+      },
+      "terra61_implementation": {
+        "target": "codex",
+        "model": "gpt-6.1-terra",
+        "mode": "edit",
+        "priority": 11,
+        "cacheable": false,
+        "fallbackTargets": []
+      },
+      "sol62_review": {
+        "target": "codex",
+        "model": "gpt-6.2-sol",
+        "mode": "read_only",
+        "priority": 13,
+        "cacheable": true
+      },
+      "astra62_review": {
+        "target": "codex",
+        "model": "gpt-6.2-astra",
+        "mode": "read_only",
+        "priority": 12,
         "cacheable": true
       },
       "luna6_implementation": {
@@ -268,6 +328,22 @@
             "model": "gpt-5.6-sol"
           }
         ]
+      },
+      "sol62_implementation": {
+        "target": "codex",
+        "model": "gpt-6.2-sol",
+        "mode": "edit",
+        "priority": 4,
+        "cacheable": false,
+        "fallbackTargets": []
+      },
+      "astra62_implementation": {
+        "target": "codex",
+        "model": "gpt-6.2-astra",
+        "mode": "edit",
+        "priority": 3,
+        "cacheable": false,
+        "fallbackTargets": []
       },
       "astra_implementation": {
         "target": "codex",

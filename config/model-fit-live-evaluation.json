@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "fixtureVersion": "2026-09-13-live-v2",
+  "fixtureVersion": "2026-12-04-live-v3",
   "minimumRepetitions": 3,
   "thresholds": {
     "schemaPassRate": 0.67,
@@ -14,9 +14,9 @@
     {
       "id": "live-candidate-generation",
       "taskClass": "candidate_generation",
-      "candidate": "gemini_flash",
-      "target": "gemini_flash",
-      "model": "gemini_flash",
+      "candidate": "gemini_hydrogen",
+      "target": "antigravity",
+      "model": "gemini_4_hydrogen_medium",
       "prompt": "Return exactly one JSON object and nothing else. The object must contain only the key candidates, whose value is an array of three short strings about local-first agent orchestration. Do not use tools, Markdown, code fences, or prose.",
       "expected": {
         "json": true,

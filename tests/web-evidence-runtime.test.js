@@ -43,7 +43,7 @@ function createFakeAdapter(execute, backend = "antigravity") {
 
 function runRequest(root, overrides = {}) {
   return {
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "inspect",
     mode: "read_only",
     webEvidenceRequired: true,
@@ -86,7 +86,7 @@ test("WP2-RUNTIME-01: provider web evidence runtime'da envelope'a normalize edil
   assert.equal(JSON.stringify(result).includes("example.com"), false);
   assert.equal(Object.hasOwn(observedRequests[0], "webEvidence"), false);
   assert.equal(observedRequests[0].mode, "read_only");
-  assert.equal(observedRequests[0].model, "gemini_flash_3_8");
+  assert.equal(observedRequests[0].model, "gemini_4_hydrogen_high");
   assert.equal(observedRequests[0].caller, "test");
 });
 
@@ -202,7 +202,7 @@ test("WP2-RUNTIME-10: webEvidenceRequired profili ayni denemede gecerli carrier 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "web-evidence-profile-strict-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const strictProfiles = {
-    web_research_fast: { target: "gemini_flash", mode: "read_only", cacheable: false, webEvidenceRequired: true }
+    web_research_fast: { target: "antigravity", model: "gemini_4_hydrogen_low", mode: "read_only", cacheable: false, webEvidenceRequired: true }
   };
   const plainAdapter = createFakeAdapter(async (request) => createSuccessSubagentResult("antigravity", request.model, { result: "plain profile report" }));
   const strictRuntime = createBridgeRuntime({ configuration: createConfiguration(root, strictProfiles), adapters: { antigravity: plainAdapter }, sleep: async () => {} });
@@ -240,7 +240,7 @@ test("WP2-RUNTIME-10: webEvidenceRequired profili ayni denemede gecerli carrier 
   assert.ok(observedCarrierRequests.every((request) => request.webReadTrace === true));
 
   const looseProfiles = {
-    local_read: { target: "gemini_flash", mode: "read_only", cacheable: false }
+    local_read: { target: "antigravity", model: "gemini_4_hydrogen_high", mode: "read_only", cacheable: false }
   };
   const looseRuntime = createBridgeRuntime({ configuration: createConfiguration(root, looseProfiles), adapters: { antigravity: plainAdapter }, sleep: async () => {} });
   const repaired = await looseRuntime.run(runRequest(root, { target: "profile", profile: "local_read", webEvidenceRequired: undefined }));
@@ -497,7 +497,7 @@ test("direct Antigravity distinguishes tool prohibitions from explicit web reque
   });
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity: adapter }, sleep: async () => {} });
   const handlers = createMcpToolHandlers({ runtime, trustedWorkspace: root, configuration });
-  const input = { model: "gemini_flash_3_8_medium", mode: "read_only" };
+  const input = { model: "gemini_4_hydrogen_medium", mode: "read_only" };
   for (const directive of ["Do not use tools, open files, browse, or delegate.", "Do not browse the web.", "Do not browse, open files, use tools, or delegate.", "Do not browse or search the web.", "Never use tools or browse the web.", "Do not browse the web, and do not search the web.", "Do not browse the web, or do not search the web.", "Don't browse online.", "İnternette arama yapma.", "İnternetten araştırma yapmayın.", "İnternette gezinmeyin.", "Web'de gezinme."]) {
     const reply = await handlers.runAntigravity({ ...input, prompt: `Tool-free acceptance task. ${directive} Compute six multiplied by seven.` });
     assert.equal(reply.isError, false);
@@ -518,11 +518,12 @@ test("WP2-RUNTIME-12: profil strict carrier politikasi fallback istegine tasinir
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const taskProfiles = {
     web_research_fast: {
-      target: "gemini_flash",
+      target: "antigravity",
+      model: "gemini_4_hydrogen_high",
       mode: "read_only",
       cacheable: false,
       webEvidenceRequired: true,
-      fallbackTargets: [{ target: "gemini_flash_3_8" }]
+      fallbackTargets: [{ target: "gemini_4_hydrogen_high" }]
     }
   };
   let calls = 0;
@@ -545,11 +546,11 @@ test("WP2-RUNTIME-03: web evidence kontrol alanları ve fallback davranışını
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const taskProfiles = {
     evidence_read: {
-      target: "gemini_flash_3_8",
-      model: "gemini_flash_3_8",
+      target: "gemini_4_hydrogen_high",
+      model: "gemini_4_hydrogen_high",
       mode: "read_only",
       cacheable: false,
-      fallbackTargets: [{ target: "gemini_flash_3_8", model: "gemini_flash_3_8" }]
+      fallbackTargets: [{ target: "gemini_4_hydrogen_high", model: "gemini_4_hydrogen_high" }]
     }
   };
   let calls = 0;
@@ -651,8 +652,8 @@ test("WP2-RUNTIME-07: Antigravity read-only profil rotası merkezi evidence sın
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const taskProfiles = {
     web_research_fast: {
-      target: "gemini_flash",
-      model: "gemini_flash",
+      target: "antigravity",
+      model: "gemini_4_hydrogen_medium",
       mode: "read_only",
       cacheable: false
     }

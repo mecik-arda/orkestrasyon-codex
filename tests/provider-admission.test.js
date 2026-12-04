@@ -130,7 +130,7 @@ test("PROVIDER-ADMISSION-04: direct ve batch runtime çağrıları aynı host pr
   };
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity: adapter }, sleep: async () => {} });
   const direct = runtime.run({
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "Inspect workspace A",
     mode: "read_only",
     caller: "direct_test",
@@ -139,7 +139,7 @@ test("PROVIDER-ADMISSION-04: direct ve batch runtime çağrıları aynı host pr
     timeoutMs: 10000
   });
   const batch = runtime.run({
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "Inspect workspace B",
     mode: "read_only",
     caller: "parallel_batch",
@@ -212,7 +212,7 @@ test("PROVIDER-ADMISSION-05: queue reddi half-open circuit probe'unu success say
     sleep: async () => {}
   });
   const request = {
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "inspect",
     mode: "read_only",
     caller: "test",
@@ -223,7 +223,7 @@ test("PROVIDER-ADMISSION-05: queue reddi half-open circuit probe'unu success say
   assert.equal(initialFailure.reason, "network");
   await new Promise((resolve) => setTimeout(resolve, 15));
   const coordinator = createWorkspaceCoordinator({ lockDirectory: path.join(statePaths.cache, "provider-admission-locks") });
-  const profileId = resolveProviderAdmissionProfile({ backend: "antigravity", model: "gemini-3.8-flash-high" });
+  const profileId = resolveProviderAdmissionProfile({ backend: "antigravity", model: "gemini-4-hydrogen-high" });
   const heldProviderSlot = coordinator.tryAcquire(`provider-admission:${profileId}:slot:0`, "external-provider-slot-holder");
   assert.ok(heldProviderSlot);
   const queueFailure = await runtime.run(request);
@@ -233,7 +233,7 @@ test("PROVIDER-ADMISSION-05: queue reddi half-open circuit probe'unu success say
   assert.ok(queueFailure.metrics.queueWaitMs >= 30);
   assert.equal(providerCalls, 1);
   const health = await runtime.health(["antigravity"]);
-  assert.equal(health.circuits["antigravity:gemini-3.8-flash-high"].state, "half_open");
+  assert.equal(health.circuits["antigravity:gemini-4-hydrogen-high"].state, "half_open");
   assert.equal(health.costBudget.activeReservations, 0);
   coordinator.release("external-provider-slot-holder");
 });

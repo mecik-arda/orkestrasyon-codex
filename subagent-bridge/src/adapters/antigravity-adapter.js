@@ -15,11 +15,25 @@ const ANTIGRAVITY_MODEL_MAP = {
   gemini_flash_3_8: "gemini-3.8-flash-high",
   gemini_flash_3_8_medium: "gemini-3.8-flash-medium",
   gemini_flash_3_8_low: "gemini-3.8-flash-low",
+  gemini_4_hydrogen_high: "gemini-4-hydrogen-high",
+  gemini_4_hydrogen_medium: "gemini-4-hydrogen-medium",
+  gemini_4_hydrogen_low: "gemini-4-hydrogen-low",
+  gemini_4_hydrogen_xhigh: "gemini-4-hydrogen-xhigh",
   claude_sonnet: "claude-sonnet-4-6",
   claude_opus: "claude-opus-4-6-thinking",
   gpt_oss_120b: "gpt-oss-120b-medium"
 };
-const ANTIGRAVITY_DISABLED_MODEL_ALIASES = new Set(["gemini_pro", "gemini_flash_3_7"]);
+const ANTIGRAVITY_DISABLED_MODEL_ALIASES = new Set([
+  "gemini_pro",
+  "gemini_flash",
+  "gemini_flash_3_7",
+  "gemini_flash_3_8",
+  "gemini_flash_3_8_medium",
+  "gemini_flash_3_8_low",
+  "claude_sonnet",
+  "claude_opus",
+  "gpt_oss_120b"
+]);
 const ANTIGRAVITY_ACTIVE_MODEL_ALIASES = Object.keys(ANTIGRAVITY_MODEL_MAP).filter((alias) => !ANTIGRAVITY_DISABLED_MODEL_ALIASES.has(alias));
 
 const READ_ONLY_PROBE_HINT = " If read-only failures repeat, run check_antigravity_subagent with probeCapabilities (modelAccess, webRead) before retrying.";
@@ -364,7 +378,7 @@ function recoverStaleSettings(ignoreLock = false) {
   }
 }
 
-function resolveModel(alias) {
+function resolveModel(alias, allowedModels) {
   if (!alias || typeof alias !== "string") {
     return { valid: false, error: "model alias must be a non-empty string" };
   }
@@ -374,7 +388,11 @@ function resolveModel(alias) {
       error: `unsupported model alias: "${alias}". Supported for execution: ${ANTIGRAVITY_ACTIVE_MODEL_ALIASES.join(", ")}`
     };
   }
-  return { valid: true, model: ANTIGRAVITY_MODEL_MAP[alias] };
+  const model = ANTIGRAVITY_MODEL_MAP[alias];
+  if (Array.isArray(allowedModels) && !allowedModels.includes(model)) {
+    return { valid: false, error: `model is not enabled in the Antigravity allowlist: "${alias}"` };
+  }
+  return { valid: true, model };
 }
 
 function createDisabledModelError(alias) {
@@ -384,7 +402,7 @@ function createDisabledModelError(alias) {
 }
 
 function buildAntigravityArgs(request, config) {
-  const resolved = resolveModel(request.model);
+  const resolved = resolveModel(request.model, config?.antigravity?.allowedModels);
   if (!resolved.valid) {
     throw Object.assign(new Error(resolved.error), { failureClass: "invalid_model" });
   }
@@ -832,7 +850,7 @@ export function createAntigravityAdapter(configuration, dependencies = {}) {
       const recordFailure = (failureClass) => {
         if (result.failureClass === null) result.failureClass = failureClass;
       };
-      const resolved = resolveModel(model);
+      const resolved = resolveModel(model, configuration?.antigravity?.allowedModels);
       if (!resolved.valid) {
         for (const capability of requested) result[capability] = "unavailable";
         recordFailure("invalid_model");
@@ -936,7 +954,7 @@ export function createAntigravityAdapter(configuration, dependencies = {}) {
 
     async execute(request) {
       const startedAt = Date.now();
-      const model = resolveModel(request.model);
+      const model = resolveModel(request.model, configuration?.antigravity?.allowedModels);
       if (!model.valid) {
         return createFailureSubagentResult("antigravity", request.model, {
           error: model.error,

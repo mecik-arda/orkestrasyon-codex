@@ -85,18 +85,18 @@ test("MODEL-01: runtime requested ve resolved model kimliğini ayırır", async 
     configuration: configuration(root),
     adapters: { antigravity: fakeAdapter("antigravity", async () => {
       executions += 1;
-      return createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high", { result: "ok", webEvidence: null });
+      return createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high", { result: "ok", webEvidence: null });
     }) }
   });
-  const result = await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
-  assert.equal(result.requestedModel, "gemini_flash_3_8");
-  assert.equal(result.resolvedModel, "gemini-3.8-flash-high");
+  const result = await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  assert.equal(result.requestedModel, "gemini_4_hydrogen_high");
+  assert.equal(result.resolvedModel, "gemini-4-hydrogen-high");
   assert.equal(result.accessMode, "read_only");
   const health = await runtime.health(["antigravity"]);
   assert.deepEqual(health.adapters.antigravity.modePolicy, { defaultMode: "read_only", allowedModes: ["read_only", "edit"] });
-  assert.equal(health.adapters.antigravity.configuredModels.find((entry) => entry.requestedModel === "gemini_flash").resolvedModel, "gemini-3.8-flash-high");
-  assert.equal(health.adapters.antigravity.configuredModels.find((entry) => entry.requestedModel === "gemini_flash_3_8").resolvedModel, "gemini-3.8-flash-high");
-  assert.equal(health.adapters.antigravity.configuredModels.some((entry) => ["gemini_pro", "gemini_flash_3_7"].includes(entry.requestedModel)), false);
+  assert.equal(health.adapters.antigravity.configuredModels.find((entry) => entry.requestedModel === "gemini_4_hydrogen_high").resolvedModel, "gemini-4-hydrogen-high");
+  assert.equal(health.adapters.antigravity.configuredModels.find((entry) => entry.requestedModel === "gemini_4_hydrogen_medium").resolvedModel, "gemini-4-hydrogen-medium");
+  assert.equal(health.adapters.antigravity.configuredModels.some((entry) => ["gemini_pro", "gemini_flash_3_7", "gemini_flash_3_8", "claude_opus"].includes(entry.requestedModel)), false);
 
   const disabled = await runtime.run({ target: "gemini_pro", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
   assert.equal(disabled.ok, false);
@@ -125,11 +125,12 @@ test("MODEL-03: Claude modelUsage tek gerçek modeli çözer", () => {
 });
 
 test("MODE-04: provider CLI argümanları explicit access mode kullanır", () => {
-  const readAgy = buildAntigravityArgs({ model: "gemini_flash_3_8", mode: "read_only", workspace: "C:\\workspace", prompt: "inspect" }, { antigravity: { executable: "agy", defaultSandbox: true } });
-  const editAgy = buildAntigravityArgs({ model: "gemini_flash_3_8", mode: "edit", workspace: "C:\\workspace", prompt: "apply" }, { antigravity: { executable: "agy", defaultSandbox: true } });
+  const readAgy = buildAntigravityArgs({ model: "gemini_4_hydrogen_high", mode: "read_only", workspace: "C:\\workspace", prompt: "inspect" }, { antigravity: { executable: "agy", defaultSandbox: true } });
+  const editAgy = buildAntigravityArgs({ model: "gemini_4_hydrogen_high", mode: "edit", workspace: "C:\\workspace", prompt: "apply" }, { antigravity: { executable: "agy", defaultSandbox: true } });
   assert.deepEqual(readAgy.args.slice(readAgy.args.indexOf("--mode"), readAgy.args.indexOf("--mode") + 2), ["--mode", "plan"]);
   assert.deepEqual(editAgy.args.slice(editAgy.args.indexOf("--mode"), editAgy.args.indexOf("--mode") + 2), ["--mode", "accept-edits"]);
-  assert.match(readAgy.args.at(-1), /Resolved model: gemini-3\.8-flash-high/);
+  assert.match(readAgy.args.at(-1), /Resolved model: gemini-4-hydrogen-high/);
+  assert.throws(() => buildAntigravityArgs({ model: "gemini_4_hydrogen_high", mode: "read_only", workspace: "C:\\workspace", prompt: "inspect" }, { antigravity: { allowedModels: ["gemini-4-hydrogen-medium"] } }), /allowlist/u);
 });
 
 test("MODE-05: Claude prompt sözleşmesi access mode ile çelişmez", () => {

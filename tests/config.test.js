@@ -133,8 +133,12 @@ test("provider rol profilleri exact model kullanır ve edit fallback policy ile 
   assert.deepEqual(profiles.astra_implementation.fallbackTargets, [
     { target: "codex", model: "gpt-5.6-sol" }
   ]);
-  assert.equal(profiles.web_research.target, "gemini_flash");
-  assert.equal(profiles.file_audit.target, "gemini_flash");
+  assert.deepEqual({ target: profiles.web_research.target, model: profiles.web_research.model }, { target: "antigravity", model: "gemini_4_hydrogen_medium" });
+  assert.deepEqual({ target: profiles.web_research_fast.target, model: profiles.web_research_fast.model }, { target: "antigravity", model: "gemini_4_hydrogen_low" });
+  assert.deepEqual({ target: profiles.file_audit.target, model: profiles.file_audit.model }, { target: "antigravity", model: "gemini_4_hydrogen_medium" });
+  assert.equal(profiles.sol62_review.model, "gpt-6.2-sol");
+  assert.equal(profiles.astra62_review.model, "gpt-6.2-astra");
+  assert.equal(profiles.terra61_review.model, "gpt-6.1-terra");
   assert.equal(profiles.implementation.mode, "edit");
   assert.equal(profiles.critical_implementation.mode, "edit");
   assert.equal(Object.values(profiles).filter((profile) => profile.mode === "read_only").some((profile) => profile.fallbackTargets), false);

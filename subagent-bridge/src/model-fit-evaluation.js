@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const taskClassSchema = z.enum(["candidate_generation", "sourced_analysis", "strict_schema", "controlled_edit_readiness", "critical_review"]);
-const candidateSchema = z.enum(["gemini_flash", "deepseek_pro", "deepseek_flash", "luna", "terra", "sol"]);
+const candidateSchema = z.enum(["gemini_flash", "gemini_hydrogen", "deepseek_pro", "deepseek_flash", "luna", "terra", "sol"]);
 const failureClassSchema = z.enum(["none", "schema_failure", "source_mismatch", "timeout", "permission_denied", "rate_limited", "process_error"]);
 
 const taskCandidatePolicy = {
@@ -13,7 +13,7 @@ const taskCandidatePolicy = {
 };
 
 const liveTaskCandidatePolicy = {
-  candidate_generation: ["gemini_flash"],
+  candidate_generation: ["gemini_hydrogen"],
   sourced_analysis: ["deepseek_flash"],
   strict_schema: ["deepseek_flash"],
   controlled_edit_readiness: ["deepseek_flash", "luna", "terra"],
@@ -21,7 +21,7 @@ const liveTaskCandidatePolicy = {
 };
 
 const liveCandidateTargets = {
-  gemini_flash: "gemini_flash",
+  gemini_hydrogen: "antigravity",
   deepseek_flash: "deepseek",
   luna: "codex",
   terra: "codex",
@@ -29,7 +29,7 @@ const liveCandidateTargets = {
 };
 
 export const liveCandidateRuntimeModels = {
-  gemini_flash: "gemini_flash",
+  gemini_hydrogen: "gemini_4_hydrogen_medium",
   deepseek_flash: "deepseek_flash",
   luna: "gpt-5.6-luna",
   terra: "gpt-5.6-terra",
@@ -37,7 +37,7 @@ export const liveCandidateRuntimeModels = {
 };
 
 export const liveCandidateModels = {
-  gemini_flash: "gemini-3.8-flash-high",
+  gemini_hydrogen: "gemini-4-hydrogen-medium",
   deepseek_flash: "deepseek-flash",
   luna: "gpt-5.6-luna",
   terra: "gpt-5.6-terra",

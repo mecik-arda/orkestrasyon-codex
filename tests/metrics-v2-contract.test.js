@@ -21,7 +21,7 @@ function configuration(root) {
     observability: { maxMetricFileBytes: 16 * 1024 * 1024 },
     orchestration: {
       taskProfiles: {
-        review: { target: "codex", model: "gemini-3.8-flash-high", mode: "read_only", priority: 1, cacheable: false }
+        review: { target: "codex", model: "gemini-4-hydrogen-high", mode: "read_only", priority: 1, cacheable: false }
       }
     }
   };
@@ -58,8 +58,8 @@ function baseResult(overrides = {}) {
   return {
     ok: false,
     backend: "antigravity",
-    model: "gemini-3.8-flash-high",
-    resolvedModel: "gemini-3.8-flash-high",
+    model: "gemini-4-hydrogen-high",
+    resolvedModel: "gemini-4-hydrogen-high",
     result: null,
     error: "provider failed",
     retryable: false,

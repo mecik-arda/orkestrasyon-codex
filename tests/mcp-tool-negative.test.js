@@ -44,7 +44,7 @@ const validPublicToolInputs = {
   runClaudeSonnetAcceptancePilot: {},
   runCodexProfileEditPilot: {},
   prepareP2AcceptanceEdit: {},
-  runAntigravity: { prompt: "Inspect", model: "gemini_flash_3_8" },
+  runAntigravity: { prompt: "Inspect", model: "gemini_4_hydrogen_high" },
   runClaudeCode: { prompt: "Inspect" },
   runCodex: { prompt: "Inspect" },
   runProfile: { prompt: "Inspect", profile: "reader" },
@@ -103,13 +103,22 @@ test("MCP-NEG-01: her public MCP şeması bilinmeyen alanı reddeder", () => {
   }
 });
 
-test("MCP-AGY-MODELS-01: yalnız etkin Antigravity aliasları run şemasından geçer", () => {
+test("MCP-AGY-MODELS-01: yalnız katalogdaki Antigravity aliasları run şemasından geçer", () => {
   const base = { prompt: "Return the requested value", mode: "read_only" };
-  for (const model of ["gemini_flash_3_8_medium", "gemini_flash_3_8_low", "claude_sonnet", "claude_opus", "gpt_oss_120b"]) {
+  for (const model of ["gemini_4_hydrogen_high", "gemini_4_hydrogen_medium", "gemini_4_hydrogen_low", "gemini_4_hydrogen_xhigh"]) {
     assert.equal(publicToolSchemas.runAntigravity.safeParse({ ...base, model }).success, true, model);
   }
-  for (const model of ["gemini_pro", "gemini_flash_3_7", "gemini-4-argon-high", "claude-opus-4-6-thinking", "constructor"]) {
+  for (const model of ["gemini_pro", "gemini_flash_3_7", "gemini_flash_3_8", "claude_sonnet", "claude_opus", "gpt_oss_120b", "gemini-4-hydrogen-high", "gemini-4-argon-high", "constructor"]) {
     assert.equal(publicToolSchemas.runAntigravity.safeParse({ ...base, model }).success, false, model);
+  }
+});
+
+test("MCP-CODEX-MODELS-01: yeni Codex kimlikleri kabul edilir ve bilinmeyenler reddedilir", () => {
+  for (const model of ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra"]) {
+    assert.equal(publicToolSchemas.runCodex.safeParse({ prompt: "Read only", model }).success, true, model);
+  }
+  for (const model of ["gpt-6.3-sol", "google/gemini-4-hydrogen-high"]) {
+    assert.equal(publicToolSchemas.runCodex.safeParse({ prompt: "Read only", model }).success, false, model);
   }
 });
 

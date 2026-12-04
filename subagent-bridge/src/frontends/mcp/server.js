@@ -267,7 +267,7 @@ export function createSubagentMcpServer({ runtime, configuration, trustedWorkspa
 
   server.registerTool("check_antigravity_subagent", {
     title: "Antigravity subagent bağlantısını kontrol et",
-    description: "Antigravity CLI, model/auth erişimi, sandbox başlangıcı ve workspace-read yeteneklerini redakte biçimde kontrol eder. gemini_pro ve gemini_flash_3_7 normal çalıştırmada devre dışıdır; yalnızca bu açık capability-probe aracıyla erişim teşhisi yapılabilir. probeModels ve probeCapabilities birlikte verilirse isteğe bağlı, seri, düşük maliyetli capability probları çalıştırır; workspaceReadTarget trusted_workspace olduğunda host kontrollü kısa ömürlü sentinel dizini oluşturur.",
+    description: "Antigravity CLI, model/auth erişimi, sandbox başlangıcı ve workspace-read yeteneklerini redakte biçimde kontrol eder. Hesap kataloğunda bulunmayan veya emekli alias'lar normal çalıştırmada devre dışıdır; yalnızca bu açık capability-probe aracıyla teşhis edilebilir. probeModels ve probeCapabilities birlikte verilirse isteğe bağlı, seri capability probları çalıştırır; workspaceReadTarget trusted_workspace olduğunda host kontrollü kısa ömürlü sentinel dizini oluşturur.",
     inputSchema: antigravityProbeSchema,
     annotations: readOnlyAnnotations
   }, safeHealth(async (input) => {
@@ -293,7 +293,7 @@ export function createSubagentMcpServer({ runtime, configuration, trustedWorkspa
 
   server.registerTool("run_antigravity_subagent", {
     title: "Antigravity subagent çalıştır",
-    description: "Antigravity CLI üzerinden açık model seçimiyle Gemini 3.8 Flash High/Medium/Low, Claude Sonnet 4.6, Claude Opus 4.6 veya GPT-OSS 120B rotasına salt okunur görev devreder. Gerçek erişim CLI kataloğuna ve hesap kotasına bağlıdır; task-profile varsayılanları değişmez. check_antigravity_subagent model eşlemelerini ve isteğe bağlı canlı erişim kontrolünü sunar. İsteğe bağlı workspace izinli köklerle sınırlıdır. Host source-bundle reviewScope transport'u desteklenmez.",
+    description: "Antigravity CLI üzerinden açık model seçimiyle Gemini 4 Hydrogen High/Medium/Low/XHigh rotasına salt okunur görev devreder. Gerçek erişim CLI kataloğuna ve hesap kotasına bağlıdır; task-profile varsayılanları değişmez. check_antigravity_subagent model eşlemelerini ve isteğe bağlı canlı erişim kontrolünü sunar. İsteğe bağlı workspace izinli köklerle sınırlıdır. Host source-bundle reviewScope transport'u desteklenmez.",
     inputSchema: publicToolInputSchema(publicToolSchemas.runAntigravity),
     annotations: executionAnnotations
   }, safe(handlers.runAntigravity));

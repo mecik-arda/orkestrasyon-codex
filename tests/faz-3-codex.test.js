@@ -107,10 +107,15 @@ test("CX-AC-02: production adapter uses codex executable", () => {
 });
 
 test("CX-AC-03: Codex model contract external provider IDs içermez", () => {
-  assert.equal(resolveCodexModel("gpt-5").valid, true);
-  assert.equal(resolveCodexModel("gpt-5").model, "gpt-5");
+  assert.equal(resolveCodexModel("gpt-6.2-sol").valid, true);
+  assert.equal(resolveCodexModel("gpt-6.2-sol").model, "gpt-6.2-sol");
+  assert.equal(resolveCodexModel("gpt-6.2-astra").valid, true);
+  assert.equal(resolveCodexModel("gpt-6.1-terra").valid, true);
   assert.deepEqual(resolveCodexModel("gpt-6.1-sol"), { valid: true, model: "gpt-6.1-sol" });
+  assert.equal(resolveCodexModel("gpt-6.2-sol", ["gpt-6.2-sol"]).valid, true);
+  assert.equal(resolveCodexModel("gpt-6.2-sol", ["gpt-6.2-astra"]).valid, false);
   assert.equal(resolveCodexModel("default").model, null);
+  assert.equal(resolveCodexModel("gpt-6.3-sol").valid, false);
   assert.equal(resolveCodexModel("google/gemini-3.1-pro").valid, false);
   assert.equal(resolveCodexModel("deepseek/deepseek-v4-pro").valid, false);
   assert.equal(resolveCodexModel("").valid, false);
@@ -301,13 +306,13 @@ test("CX-AC-10: parseCodexOutput valid", () => {
 });
 
 test("CODEX-DIAG-04/05/06: canonical argv sandbox modunu seçer ve danger flag içermez", () => {
-  const request = { prompt: "inspect", model: "gpt-5", mode: "read_only" };
+  const request = { prompt: "inspect", model: "gpt-6.2-sol", mode: "read_only" };
   const readOnly = buildCodexArgs(request, { codex: { executable: "codex", execArgs: ["--ephemeral"] } });
   const edit = buildCodexArgs({ ...request, mode: "edit" }, { codex: { executable: "codex" } });
 
   assert.equal(readOnly.executable, "codex");
   assert.deepEqual(readOnly.args.slice(0, 3), ["--ephemeral", "exec", "--json"]);
-  assert.deepEqual(readOnly.args.slice(3, 6), ["--model", "gpt-5", "--sandbox"]);
+  assert.deepEqual(readOnly.args.slice(3, 6), ["--model", "gpt-6.2-sol", "--sandbox"]);
   assert.equal(readOnly.args[readOnly.args.indexOf("--sandbox") + 1], "read-only");
   assert.equal(edit.args[edit.args.indexOf("--sandbox") + 1], "workspace-write");
   assert.equal(readOnly.args.some((value) => /danger-full-access|bypass-approvals/i.test(value)), false);
@@ -388,7 +393,7 @@ test("CODEX-DIAG-07/08: non-zero stdout başarı sayılmaz ve permission ayrış
     executionId: "codex-nonzero-output",
     backend: "codex",
     prompt: "inspect",
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     mode: "read_only",
     workspace: process.cwd(),
     delegationDepth: 0,
@@ -441,7 +446,7 @@ test("CODEX-DIAG-10: signal ile sonlanan manuel iptal cancelled olarak raporlan�
     executionId: "codex-cancel-diagnostics",
     backend: "codex",
     prompt: "inspect",
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     mode: "read_only",
     workspace: process.cwd(),
     delegationDepth: 0,
@@ -465,7 +470,7 @@ test("CODEX-DIAG-01/02/03: missing executable fail-fast ve runtime executable ku
     executionId: "codex-missing-executable",
     backend: "codex",
     prompt: "inspect",
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     mode: "read_only",
     workspace: process.cwd(),
     delegationDepth: 0,

@@ -470,7 +470,7 @@ test("DRILL-LIVE-01: canlı probe sonucu ayrı live_observation sınıfında tut
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity: adapter }, sleep: async () => {} });
 
   await runtime.health(["antigravity"], {
-    probeModels: ["gemini_flash_3_8"],
+    probeModels: ["gemini_4_hydrogen_high"],
     probeCapabilities: ["modelAccess", "workspaceRead"]
   });
 
@@ -480,7 +480,7 @@ test("DRILL-LIVE-01: canlı probe sonucu ayrı live_observation sınıfında tut
   assert.equal(serialized.includes("PERMISSION SENTINEL"), false);
   const observation = serialized.trim().split("\n").map((line) => JSON.parse(line)).find((record) => record.recordType === "live_observation");
   assert.equal(observation.backend, "antigravity");
-  assert.equal(observation.model, "gemini_flash_3_8");
+  assert.equal(observation.model, "gemini_4_hydrogen_high");
   assert.equal(observation.capabilities.modelAccess, "available");
   assert.equal(observation.capabilities.workspaceRead, "unavailable");
   assert.equal(observation.failureClass, "unclassified");
@@ -489,9 +489,9 @@ test("DRILL-LIVE-01: canlı probe sonucu ayrı live_observation sınıfında tut
   const summary = summarizeMetrics(readMetricsDirectory(path.join(configuration.statePaths.logs, "metrics")));
   assert.equal(summary.runCount, 0);
   assert.equal(summary.health.observationCount, 1);
-  assert.equal(summary.liveObservations.gemini_flash_3_8.observationCount, 1);
-  assert.equal(summary.liveObservations.gemini_flash_3_8.modelAccess, "available");
-  assert.equal(summary.liveObservations.gemini_flash_3_8.workspaceRead, "unavailable");
+  assert.equal(summary.liveObservations.gemini_4_hydrogen_high.observationCount, 1);
+  assert.equal(summary.liveObservations.gemini_4_hydrogen_high.modelAccess, "available");
+  assert.equal(summary.liveObservations.gemini_4_hydrogen_high.workspaceRead, "unavailable");
   assert.deepEqual(summary.failureClasses, {});
   assert.equal(readRecentRuns(configuration).runCount, 0);
 });

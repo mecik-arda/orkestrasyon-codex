@@ -222,11 +222,19 @@ The historical OpenCode Terms review recorded an August 15, 2026 effective date 
 
 The Space Bunny MCP route, catalog checker, web-research variant and edit pilot are retired. The 2026-09-30 canary and 2026-10-13 access-denial analysis remain historical evidence only.
 
+### Current Codex and Antigravity model catalog (2026-12-04)
+
+Codex currently accepts `gpt-6.1-terra`, `gpt-6.2-sol`, and `gpt-6.2-astra` through the explicit provider allowlist. Read-only live capability probes on 2026-12-03 returned `available` for all three. New opt-in profiles are `terra61_review`, `terra61_implementation`, `sol62_review`, `astra62_review`, `sol62_implementation`, and `astra62_implementation`; existing defaults remain unchanged. GPT-6.2 Astra remains an explicit high-cost route and should be selected only when Sol is insufficient or the user asks for it. See the [official OpenAI model catalog](https://developers.openai.com/api/docs/models) and [model selection guide](https://developers.openai.com/api/docs/guides/model-selection).
+
+The current local `agy models` catalog lists Gemini 4 Hydrogen High, Medium, Low, and XHigh. Those four exact CLI IDs are mapped to `gemini_4_hydrogen_*` aliases and exposed through the Antigravity MCP schema. Live tool-free tasks on 2026-12-04 returned `READY` for High and `42` for Medium, Low, and XHigh. The broader [Antigravity catalog](https://antigravity.google/docs/models) also lists Gemini 4 Neon, Carbon, and Argon, but this account's CLI does not list them, so they are not callable aliases in this checkout. Antigravity Orchestrator is a planner/executor mode rather than a single model ID and is not represented as a model alias.
+
+The Antigravity catalog marks Gemini 3.8 Flash, Claude 4.6, and GPT-OSS 120B for removal on 2026-11-30. Their old aliases are disabled in normal runs. The current `web_research_fast`, `web_research`, and `file_audit` profiles use Gemini 4 Hydrogen Low/Medium. The live model-fit evaluation candidate is bound to Hydrogen Medium; historical offline measurements retain their original Gemini 3.8 identity.
+
 ### Historical provider and task-profile records
 
 The provider routes and task-profile examples in this historical table predate the current configuration. Current task profiles are loaded from the active runtime configuration, which contains only Codex, Antigravity and direct DeepSeek targets. Retired targets and fallbacks are removed during legacy configuration migration and rejected in current configuration versions.
 
-`run_task_profile` executes the task with a fixed route; read-only profiles have no fallback. Edit fallback is used only in the policy `fallbackTargets` order, under a clean disposable workspace, a single attempt, secret inspection and verified promotion. Gemini Pro and Gemini 3.7 Flash are disabled from normal execution after live `modelAccess=unavailable` probes on 2026-10-14; the matching task profiles now use the available Gemini 3.8 Flash route. The explicit capability-check tool may still probe the disabled aliases for diagnostics, but this does not make them callable through run tools.
+`run_task_profile` executes the task with a fixed route; read-only profiles have no fallback. Edit fallback is used only in the policy `fallbackTargets` order, under a clean disposable workspace, a single attempt, secret inspection and verified promotion. Gemini Pro and Gemini 3.7 Flash were disabled from normal execution after live `modelAccess=unavailable` probes on 2026-10-14. The historical profile examples below predate the 2026-12-04 catalog update; the current active Antigravity routes are documented above.
 
 ```text
 quick_read              → Codex Luna, read_only, 30, cache enabled

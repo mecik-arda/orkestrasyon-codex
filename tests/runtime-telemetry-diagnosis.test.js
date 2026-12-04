@@ -91,7 +91,7 @@ function fixtureDirectory(t, name) {
 
 async function runRuntime(runtime, root, overrides = {}) {
   return runtime.run({
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "inspect",
     mode: "read_only",
     caller: "test",

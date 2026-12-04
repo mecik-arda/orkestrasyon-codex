@@ -75,13 +75,24 @@ test("AG-AC-02: model alias mapping çalışır", () => {
     assert.equal(resolved.model, expectedModel);
     assert.equal(ANTIGRAVITY_MODEL_MAP[alias], expectedModel);
   }
+  for (const [alias, expectedModel] of [
+    ["gemini_4_hydrogen_high", "gemini-4-hydrogen-high"],
+    ["gemini_4_hydrogen_medium", "gemini-4-hydrogen-medium"],
+    ["gemini_4_hydrogen_low", "gemini-4-hydrogen-low"],
+    ["gemini_4_hydrogen_xhigh", "gemini-4-hydrogen-xhigh"]
+  ]) {
+    const resolved = resolveModel(alias);
+    assert.deepEqual(resolved, { valid: true, model: expectedModel });
+  }
+  assert.deepEqual(resolveModel("gemini_4_hydrogen_high", ["gemini-4-hydrogen-high"]), { valid: true, model: "gemini-4-hydrogen-high" });
+  assert.equal(resolveModel("gemini_4_hydrogen_high", ["gemini-4-hydrogen-medium"]).valid, false);
 });
 
 test("AG-AC-03: invalid model alias reddedilir", () => {
   const bad = resolveModel("nonexistent_model");
   assert.equal(bad.valid, false);
   assert.match(bad.error, /unsupported model alias/i);
-  assert.match(bad.error, /gemini_flash/);
+  assert.match(bad.error, /gemini_4_hydrogen/);
 
   const empty = resolveModel("");
   assert.equal(empty.valid, false);
@@ -96,7 +107,7 @@ test("AG-AC-03: invalid model alias reddedilir", () => {
 
 test("AG-DISABLED-01: erişilemeyen modeller adapter çağrısında provider öncesi reddedilir", async () => {
   const adapter = createAntigravityAdapter({ antigravity: { executable: "missing-agy-should-not-spawn" } });
-  for (const model of ["gemini_pro", "gemini_flash_3_7"]) {
+  for (const model of ["gemini_pro", "gemini_flash", "gemini_flash_3_7", "gemini_flash_3_8", "gemini_flash_3_8_medium", "gemini_flash_3_8_low", "claude_sonnet", "claude_opus", "gpt_oss_120b"]) {
     const result = await adapter.execute({
       executionId: createExecutionId(),
       backend: "antigravity",
@@ -119,7 +130,7 @@ test("AG-DISABLED-01: erişilemeyen modeller adapter çağrısında provider ön
 test("AG-AC-04: sandbox default ON, dangerously_skip_permissions public API'den açılamaz", () => {
   const publicArgs = {
     prompt: "test",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only",
     timeout_seconds: 60
   };
@@ -137,7 +148,7 @@ test("AG-AC-05: workspace inject edilemez, backend inject edilemez", () => {
   const guard = createDelegationGuard();
   const publicArgs = {
     prompt: "test",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only"
   };
 
@@ -215,7 +226,7 @@ test("AG-AC-09: success valid SubagentResult", () => {
 });
 
 test("AG-AC-10: timeout valid SubagentResult", () => {
-  const result = normalizeTimedOutResult("antigravity", "gemini-3.8-flash-high", 5000, 0);
+  const result = normalizeTimedOutResult("antigravity", "gemini-4-hydrogen-high", 5000, 0);
 
   assert.equal(result.ok, false);
   assert.equal(result.timedOut, true);
@@ -241,7 +252,7 @@ test("AG-AC-11: cancel valid SubagentResult", () => {
 });
 
 test("AG-AC-12: malformed output valid failure SubagentResult", () => {
-  const result = normalizeSubagentResult("antigravity", "gemini-3.8-flash-high", null, Date.now(), 0);
+  const result = normalizeSubagentResult("antigravity", "gemini-4-hydrogen-high", null, Date.now(), 0);
 
   assert.equal(result.ok, false);
   assert.equal(result.error, "empty output");
@@ -445,7 +456,7 @@ test("Antigravity web kanıtının URL'si aynı denemede açılan kaynakla eşle
       };
       const adapter = createAntigravityAdapter(configuration);
       const runtime = createBridgeRuntime({ configuration, adapters: { antigravity: adapter } });
-      outcomes.push(await runtime.run({ target: "gemini_flash", mode: "read_only", trustedWorkspace: root, prompt: "Read the public source.", webEvidenceRequired: true, caller: "test", delegationDepth: 0 }));
+      outcomes.push(await runtime.run({ target: "gemini_4_hydrogen_high", mode: "read_only", trustedWorkspace: root, prompt: "Read the public source.", webEvidenceRequired: true, caller: "test", delegationDepth: 0 }));
     }
     process.stdout.write(JSON.stringify(outcomes));
   `;
@@ -626,7 +637,7 @@ test("AGY-PERM-09: mevcut command allow read-only deny ile bastırılır ve iki 
   const providerSource = `import fs from 'node:fs'; import path from 'node:path'; if (process.argv.includes('mcp')) { console.log('No MCP servers configured.'); process.exit(0); } const settingsPath = path.join(process.env.HOME, '.gemini', 'antigravity-cli', 'settings.json'); const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); fs.writeFileSync(${JSON.stringify(observedPath)}, JSON.stringify({ allowPreserved: settings.permissions.allow.includes('command(specific)'), commandDenied: settings.permissions.deny.includes('command(*)'), unsandboxedDenied: settings.permissions.deny.includes('unsandboxed(*)'), writeDenied: settings.permissions.deny.includes('write_file(*)'), mcpDenied: settings.permissions.deny.includes('mcp(*)'), executeUrlDenied: settings.permissions.deny.includes('execute_url(*)') })); setTimeout(() => process.exit(0), 1000);`;
   fs.writeFileSync(sleeperPath, providerSource, "utf8");
   const adapterModule = pathToFileURL(path.resolve("subagent-bridge/src/adapters/antigravity-adapter.js")).href;
-  const source = `import { createAntigravityAdapter } from ${JSON.stringify(adapterModule)}; const adapter = createAntigravityAdapter({ antigravity: { executable: process.execPath, execArgs: [${JSON.stringify(sleeperPath)}], defaultSandbox: false } }); await adapter.execute({ executionId: process.argv[1], backend: "antigravity", prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", workspace: process.cwd(), delegationDepth: 0, caller: "test", timeoutMs: 1500 });`;
+  const source = `import { createAntigravityAdapter } from ${JSON.stringify(adapterModule)}; const adapter = createAntigravityAdapter({ antigravity: { executable: process.execPath, execArgs: [${JSON.stringify(sleeperPath)}], defaultSandbox: false } }); await adapter.execute({ executionId: process.argv[1], backend: "antigravity", prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", workspace: process.cwd(), delegationDepth: 0, caller: "test", timeoutMs: 1500 });`;
   const launch = (executionId) => new Promise((resolve, reject) => {
     const child = childProcess.spawn(process.execPath, ["--input-type=module", "--eval", source, executionId], {
       cwd: process.cwd(),
@@ -676,7 +687,7 @@ test("AGY-PERM-09a: processler arasi lock beklemesi request timeout ile sinirlan
   const sleeperPath = path.join(root, "sleeper.js");
   fs.writeFileSync(sleeperPath, "if (process.argv.includes('mcp')) { console.log('No MCP servers configured.'); process.exit(0); } setTimeout(() => { console.log(JSON.stringify({ response: 'done' })); }, 5000);", "utf8");
   const adapterModule = pathToFileURL(path.resolve("subagent-bridge/src/adapters/antigravity-adapter.js")).href;
-  const createSource = (timeoutMs, printResult) => `import { createAntigravityAdapter } from ${JSON.stringify(adapterModule)}; const adapter = createAntigravityAdapter({ antigravity: { executable: process.execPath, execArgs: [${JSON.stringify(sleeperPath)}], defaultSandbox: false } }); const result = await adapter.execute({ executionId: process.argv[1], backend: "antigravity", prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", workspace: process.cwd(), delegationDepth: 0, caller: "test", timeoutMs: ${timeoutMs} }); if (${printResult}) process.stdout.write(JSON.stringify(result));`;
+  const createSource = (timeoutMs, printResult) => `import { createAntigravityAdapter } from ${JSON.stringify(adapterModule)}; const adapter = createAntigravityAdapter({ antigravity: { executable: process.execPath, execArgs: [${JSON.stringify(sleeperPath)}], defaultSandbox: false } }); const result = await adapter.execute({ executionId: process.argv[1], backend: "antigravity", prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", workspace: process.cwd(), delegationDepth: 0, caller: "test", timeoutMs: ${timeoutMs} }); if (${printResult}) process.stdout.write(JSON.stringify(result));`;
   const launch = (executionId, timeoutMs, captureOutput) => new Promise((resolve, reject) => {
     const child = childProcess.spawn(process.execPath, ["--input-type=module", "--eval", createSource(timeoutMs, captureOutput), executionId], {
       cwd: process.cwd(),
@@ -713,7 +724,7 @@ test("AGY-PERM-09a: processler arasi lock beklemesi request timeout ile sinirlan
 
 test("AG-AC-15e: provider execArgs çalışma zamanı argv önüne eklenir", () => {
   const command = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", workspace: "C:\\workspace" },
     { antigravity: { executable: "cmd.exe", execArgs: ["/d", "/s", "/c", "agy"] } }
   );
 
@@ -732,27 +743,27 @@ test("AG-AC-15f: erişilemeyen Antigravity modelleri komut oluşturmadan engelle
   }
 });
 
-test("AG-AC-15g: gemini_flash_3_8 argümanlarına gemini-3.8-flash-high modeli geçer", () => {
+test("AG-AC-15g: gemini_4_hydrogen_high argümanlarına gemini-4-hydrogen-high modeli geçer", () => {
   const command = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash_3_8", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", workspace: "C:\\workspace" },
     { antigravity: { executable: "agy", defaultSandbox: true } }
   );
 
   assert.equal(command.executable, "agy");
-  assert.equal(command.args[command.args.indexOf("--model") + 1], "gemini-3.8-flash-high");
+  assert.equal(command.args[command.args.indexOf("--model") + 1], "gemini-4-hydrogen-high");
 });
 
 test("AG-AC-15h: stream-json yalnız read-only web-read trace için seçilir", () => {
   const webRead = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", webReadTrace: true, workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", webReadTrace: true, workspace: "C:\\workspace" },
     { antigravity: { executable: "agy" } }
   );
   const ordinaryRead = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", workspace: "C:\\workspace" },
     { antigravity: { executable: "agy" } }
   );
   const edit = buildAntigravityArgs(
-    { prompt: "change", model: "gemini_flash_3_8", mode: "edit", webReadTrace: true, workspace: "C:\\workspace" },
+    { prompt: "change", model: "gemini_4_hydrogen_high", mode: "edit", webReadTrace: true, workspace: "C:\\workspace" },
     { antigravity: { executable: "agy" } }
   );
   assert.equal(webRead.args[webRead.args.indexOf("--output-format") + 1], "stream-json");
@@ -783,10 +794,10 @@ test("AG-VERIFY-01: production adapter supportsModelSelection true (AGY 1.1.11 d
 
 test("AG-VERIFY-02: read_only execution configured model flag içerir", () => {
   const command = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash_3_8", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", workspace: "C:\\workspace" },
     { antigravity: { executable: "agy" } }
   );
-  assert.equal(command.args[command.args.indexOf("--model") + 1], ANTIGRAVITY_MODEL_MAP.gemini_flash_3_8);
+  assert.equal(command.args[command.args.indexOf("--model") + 1], ANTIGRAVITY_MODEL_MAP.gemini_4_hydrogen_high);
 });
 
 test("AG-VERIFY-03: invalid model ALIAS correctly rejected", () => {
@@ -827,7 +838,7 @@ test("AGY-EXEC-01: health ve execute aynı configured executable resolution kull
   const configuration = { antigravity: { executable: "C:\\tools\\agy.exe", execArgs: ["prefix"] } };
   const runtime = resolveAntigravityCommand(configuration);
   const execution = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash_3_8", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", workspace: "C:\\workspace" },
     configuration
   );
 
@@ -838,7 +849,7 @@ test("AGY-EXEC-02: configured execArgs health ve execute resolution için korunu
   const configuration = { antigravity: { executable: "C:\\tools\\agy.exe", execArgs: ["one", "two"] } };
   const runtime = resolveAntigravityCommand(configuration);
   const execution = buildAntigravityArgs(
-    { prompt: "inspect", model: "gemini_flash", workspace: "C:\\workspace" },
+    { prompt: "inspect", model: "gemini_4_hydrogen_high", workspace: "C:\\workspace" },
     configuration
   );
 

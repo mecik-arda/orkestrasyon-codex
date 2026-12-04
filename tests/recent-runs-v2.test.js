@@ -19,7 +19,7 @@ function configuration(root) {
     },
     orchestration: {
       taskProfiles: {
-        review: { target: "antigravity", model: "gemini-3.8-flash-high", mode: "read_only", priority: 1, cacheable: false }
+        review: { target: "antigravity", model: "gemini-4-hydrogen-high", mode: "read_only", priority: 1, cacheable: false }
       }
     }
   };
@@ -60,7 +60,7 @@ function executionV2(overrides = {}) {
     schemaVersion: 2,
     recordedAt: new Date().toISOString(),
     backend: "antigravity",
-    modelHash: hash("gemini-3.8-flash-high"),
+    modelHash: hash("gemini-4-hydrogen-high"),
     executionIdHash: hash("execution"),
     workspaceHash: hash("workspace"),
     mode: "read_only",
@@ -235,7 +235,7 @@ test("RV2-07: yapılandırılmış model hash'i görüntü adına çözülür", 
   const config = configuration(root);
   writeJsonl(config, "antigravity-runs.jsonl", [executionV2()]);
   const view = readRecentRuns(config);
-  assert.equal(view.runs[0].modelDisplay, "gemini-3.8-flash-high");
+  assert.equal(view.runs[0].modelDisplay, "gemini-4-hydrogen-high");
 });
 
 test("RV2-08: yüzden fazla attempt içeren v2 kaydı reddedilir", (t) => {

@@ -102,7 +102,7 @@ function fixtureDirectory(t, name) {
 
 test("CAP-01: tool-free probe model erişimini ve araçsız yanıtı bağımsız işaretler", async () => {
   const adapter = createProbeAdapter("probe-ready");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["modelAccess", "toolFreeResponse"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["modelAccess", "toolFreeResponse"] });
   assert.equal(result.modelAccess, "available");
   assert.equal(result.toolFreeResponse, "available");
   assert.equal(result.workspaceRead, "not_probed");
@@ -114,7 +114,7 @@ test("CAP-01: tool-free probe model erişimini ve araçsız yanıtı bağımsız
 
 test("CAP-01b: tool-free probe tam yanıt ve başarılı terminal durum ister", async () => {
   for (const [scenario, failureClass] of [["probe-ready-inexact", "unclassified"], ["probe-ready-failed", "process_error"]]) {
-    const result = await createProbeAdapter(scenario).probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["modelAccess", "toolFreeResponse"] });
+    const result = await createProbeAdapter(scenario).probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["modelAccess", "toolFreeResponse"] });
     assert.equal(result.modelAccess, "unavailable", scenario);
     assert.equal(result.toolFreeResponse, "unavailable", scenario);
     assert.equal(result.failureClass, failureClass, scenario);
@@ -132,7 +132,7 @@ test("CAP-02: auth hatası capability kaydında authentication_failure olur", as
 
 test("CAP-03: workspace-read probe marker içeriğini doğrular", async () => {
   const adapter = createProbeAdapter("probe-workspace");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["workspaceRead"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["workspaceRead"] });
   assert.equal(result.workspaceRead, "available");
   assert.equal(result.workspaceReadTarget, "temp_workspace");
   assert.equal(result.modelAccess, "not_probed");
@@ -141,7 +141,7 @@ test("CAP-03: workspace-read probe marker içeriğini doğrular", async () => {
 
 test("CAP-04: workspace-read beklenmeyen yanıtı workspace_read olarak sınıflandırılır", async () => {
   for (const scenario of ["probe-workspace-wrong", "probe-workspace-inexact"]) {
-    const result = await createProbeAdapter(scenario).probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["workspaceRead"] });
+    const result = await createProbeAdapter(scenario).probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["workspaceRead"] });
     assert.equal(result.workspaceRead, "unavailable", scenario);
     assert.equal(result.failureClass, "workspace_read", scenario);
   }
@@ -149,38 +149,38 @@ test("CAP-04: workspace-read beklenmeyen yanıtı workspace_read olarak sınıfl
 
 test("CAP-05: web-read başarısı ve izin reddi ayrı raporlanır", async () => {
   const availableAdapter = createProbeAdapter("probe-web");
-  const available = await availableAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const available = await availableAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(available.webRead, "available");
   assert.equal(available.failureClass, null);
   const unobservedAdapter = createProbeAdapter("probe-web-no-tool");
-  const unobserved = await unobservedAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const unobserved = await unobservedAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(unobserved.webRead, "unavailable");
   assert.equal(unobserved.failureClass, "unclassified");
   const wrongUrlAdapter = createProbeAdapter("probe-web-wrong-url");
-  const wrongUrl = await wrongUrlAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const wrongUrl = await wrongUrlAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(wrongUrl.webRead, "unavailable");
   const errorOutputAdapter = createProbeAdapter("probe-web-error-output");
-  const errorOutput = await errorOutputAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const errorOutput = await errorOutputAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(errorOutput.webRead, "unavailable");
   const errorMarkerAdapter = createProbeAdapter("probe-web-error-with-marker");
-  const errorMarker = await errorMarkerAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const errorMarker = await errorMarkerAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(errorMarker.webRead, "unavailable");
   const deniedAdapter = createProbeAdapter("probe-web-denied");
-  const denied = await deniedAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const denied = await deniedAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(denied.webRead, "not_probed");
   assert.equal(denied.failureClass, "permission_denied");
 });
 
 test("CAP-05b: exception tabanlı izin reddi failureClass değerini korur", async () => {
   const adapter = createProbeAdapter("probe-web-denied");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["webRead"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["webRead"] });
   assert.equal(result.webRead, "not_probed");
   assert.equal(result.failureClass, "permission_denied");
 });
 
 test("CAP-06: bir capability hatası diğer capability sonucunu bozmaz", async () => {
   const adapter = createProbeAdapter("probe-ready");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["modelAccess", "workspaceRead"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["modelAccess", "workspaceRead"] });
   assert.equal(result.modelAccess, "available");
   assert.equal(result.workspaceRead, "unavailable");
   assert.equal(result.failureClass, "workspace_read");
@@ -188,13 +188,13 @@ test("CAP-06: bir capability hatası diğer capability sonucunu bozmaz", async (
 
 test("CAP-SANDBOX-01: tool-free success does not claim terminal sandbox startup", async () => {
   const readyAdapter = createProbeAdapter("probe-ready");
-  const ready = await readyAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["sandboxStartup"] });
+  const ready = await readyAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["sandboxStartup"] });
   assert.equal(ready.sandboxStartup, "not_probed");
   assert.equal(ready.modelAccess, "not_probed");
   assert.equal(ready.failureClass, null);
 
   const failingAdapter = createProbeAdapter("probe-sandbox-failure");
-  const failed = await failingAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["sandboxStartup"] });
+  const failed = await failingAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["sandboxStartup"] });
   assert.equal(failed.sandboxStartup, "unavailable");
   assert.equal(failed.failureClass, "sandbox_setup");
 });
@@ -203,7 +203,7 @@ test("CAP-WORKSPACE-01: trusted workspace read probe uses and removes its host s
   const root = fixtureDirectory(t, "trusted-workspace-read");
   const adapter = createProbeAdapter("probe-workspace");
   const result = await adapter.probeCapabilities({
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     capabilities: ["workspaceRead"],
     workspaceReadTarget: "trusted_workspace",
     trustedWorkspace: root
@@ -216,7 +216,7 @@ test("CAP-WORKSPACE-01: trusted workspace read probe uses and removes its host s
 
 test("CAP-07: probe timeout sınıflandırılır ve capability unavailable kalır", async () => {
   const adapter = createProbeAdapter("hang", { probeTimeoutMs: 1000 });
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["modelAccess"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["modelAccess"] });
   assert.equal(result.modelAccess, "unavailable");
   assert.equal(result.failureClass, "timeout");
   assert.equal(capabilityProbeSchema.safeParse(result).success, true);
@@ -224,13 +224,13 @@ test("CAP-07: probe timeout sınıflandırılır ve capability unavailable kalı
 
 test("CAP-SANDBOX-02: sandbox startup failure is reported without treating a response as readiness", async () => {
   const readyAdapter = createProbeAdapter("probe-ready");
-  const ready = await readyAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["sandboxStartup"] });
+  const ready = await readyAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["sandboxStartup"] });
   assert.equal(ready.sandboxStartup, "not_probed");
   assert.equal(ready.modelAccess, "not_probed");
   assert.equal(ready.failureClass, null);
 
   const failingAdapter = createProbeAdapter("probe-sandbox-failure");
-  const failed = await failingAdapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["sandboxStartup"] });
+  const failed = await failingAdapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["sandboxStartup"] });
   assert.equal(failed.sandboxStartup, "unavailable");
   assert.equal(failed.failureClass, "sandbox_setup");
 });
@@ -239,7 +239,7 @@ test("CAP-WORKSPACE-01: trusted workspace read probe uses and removes a host-cre
   const root = fixtureDirectory(t, "trusted-workspace-read");
   const adapter = createProbeAdapter("probe-workspace");
   const result = await adapter.probeCapabilities({
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     capabilities: ["workspaceRead"],
     workspaceReadTarget: "trusted_workspace",
     trustedWorkspace: root
@@ -259,7 +259,7 @@ test("CAP-08: geçersiz model süreç çalıştırmadan invalid_model döner", a
 
 test("CAP-09: capability listesi boşsa hiçbir probe çalışmaz", async () => {
   const adapter = createProbeAdapter("probe-ready");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: [] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: [] });
   assert.deepEqual({
     modelAccess: result.modelAccess,
     toolFreeResponse: result.toolFreeResponse,
@@ -279,7 +279,7 @@ test("CAP-09: capability listesi boşsa hiçbir probe çalışmaz", async () => 
 
 test("CAP-10: probe sonucu workspace yolu veya çıktı metni taşımaz", async () => {
   const adapter = createProbeAdapter("probe-workspace-wrong");
-  const result = await adapter.probeCapabilities({ model: "gemini_flash_3_8", capabilities: ["workspaceRead"] });
+  const result = await adapter.probeCapabilities({ model: "gemini_4_hydrogen_high", capabilities: ["workspaceRead"] });
   const serialized = JSON.stringify(result);
   assert.equal(serialized.includes("agy-capability-probe"), false);
   assert.equal(serialized.includes("NOT_THE_MARKER"), false);
@@ -304,21 +304,21 @@ test("CAP-RT-01: runtime probe sonuçlarını model bazında seri toplar", async
   });
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity } });
   const health = await runtime.health(["antigravity"], {
-    probeModels: ["gemini_flash_3_7", "gemini_flash_3_8"],
+    probeModels: ["gemini_flash_3_7", "gemini_4_hydrogen_high"],
     probeCapabilities: ["modelAccess"]
   });
-  assert.deepEqual(calls, ["gemini_flash_3_7", "gemini_flash_3_8"]);
+  assert.deepEqual(calls, ["gemini_flash_3_7", "gemini_4_hydrogen_high"]);
   const records = health.adapters.antigravity.health.capabilityProbes;
   assert.equal(records.gemini_flash_3_7.modelAccess, "unavailable");
   assert.equal(records.gemini_flash_3_7.failureClass, "authentication_failure");
-  assert.equal(records.gemini_flash_3_8.modelAccess, "available");
-  assert.equal(records.gemini_flash_3_8.failureClass, null);
+  assert.equal(records.gemini_4_hydrogen_high.modelAccess, "available");
+  assert.equal(records.gemini_4_hydrogen_high.failureClass, null);
 });
 
 test("CAP-RT-02: probe girdileri birlikte verilmelidir", async (t) => {
   const root = fixtureDirectory(t, "runtime-mismatch");
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity: createFakeAdapter("antigravity") } });
-  await assert.rejects(() => runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: [] }), /provided together/);
+  await assert.rejects(() => runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: [] }), /provided together/);
   await assert.rejects(() => runtime.health(["antigravity"], { probeModels: [], probeCapabilities: ["modelAccess"] }), /provided together/);
 });
 
@@ -349,8 +349,8 @@ test("CAP-RT-04: probe isteği health cache'ini bypass eder", async (t) => {
   };
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity } });
   await runtime.health(["antigravity"]);
-  const probed = await runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"] });
-  assert.equal(probed.adapters.antigravity.health.capabilityProbes.gemini_flash_3_8.modelAccess, "available");
+  const probed = await runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"] });
+  assert.equal(probed.adapters.antigravity.health.capabilityProbes.gemini_4_hydrogen_high.modelAccess, "available");
   assert.equal(healthChecks, 2);
   assert.equal(probeCalls, 1);
 });
@@ -377,7 +377,7 @@ test("CAP-RT-05: capability kayıtları health snapshot'a redakte edilerek yazı
     stdout: "HEALTH_STDOUT_SENTINEL"
   });
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity } });
-  const runtimeHealth = await runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess", "workspaceRead", "sandboxStartup"], workspaceReadTarget: "trusted_workspace", trustedWorkspace: root });
+  const runtimeHealth = await runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess", "workspaceRead", "sandboxStartup"], workspaceReadTarget: "trusted_workspace", trustedWorkspace: root });
   assert.equal(runtimeHealth.adapters.antigravity.health.version, "1.2.3");
   assert.equal(runtimeHealth.adapters.antigravity.health.error, "unavailable");
   assert.equal(Object.hasOwn(runtimeHealth.adapters.antigravity.health, "prompt"), false);
@@ -387,7 +387,7 @@ test("CAP-RT-05: capability kayıtları health snapshot'a redakte edilerek yazı
   assert.equal(serialized.includes("STDOUT_SENTINEL"), false);
   assert.equal(serialized.includes("PERMISSION SENTINEL"), false);
   const [record] = serialized.trim().split("\n").map((line) => JSON.parse(line));
-  const probes = record.adapters.antigravity.capabilityProbes.gemini_flash_3_8;
+  const probes = record.adapters.antigravity.capabilityProbes.gemini_4_hydrogen_high;
   assert.equal(record.adapters.antigravity.authValid, null);
   assert.equal(probes.modelAccess, "available");
   assert.equal(probes.workspaceRead, "unavailable");
@@ -395,7 +395,7 @@ test("CAP-RT-05: capability kayıtları health snapshot'a redakte edilerek yazı
   assert.equal(probes.workspaceReadTarget, "trusted_workspace");
   assert.equal(probes.failureClass, "unclassified");
   assert.match(probes.checkedAt, /^\d{4}-\d{2}-\d{2}T/);
-  const returnedProbe = (await runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"] })).adapters.antigravity.health.capabilityProbes.gemini_flash_3_8;
+  const returnedProbe = (await runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"] })).adapters.antigravity.health.capabilityProbes.gemini_4_hydrogen_high;
   assert.equal(returnedProbe.failureClass, "unclassified");
   assert.equal(Object.hasOwn(returnedProbe, "prompt"), false);
   assert.equal(Object.hasOwn(returnedProbe, "stdout"), false);
@@ -404,7 +404,7 @@ test("CAP-RT-05: capability kayıtları health snapshot'a redakte edilerek yazı
 test("CAP-RT-06: probe yeteneği olmayan adapter sessizce atlanır", async (t) => {
   const root = fixtureDirectory(t, "runtime-unsupported");
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity: createFakeAdapter("antigravity") } });
-  const health = await runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"] });
+  const health = await runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"] });
   assert.equal(health.adapters.antigravity.health.capabilityProbes, undefined);
 });
 
@@ -417,7 +417,7 @@ test("CAP-RT-07: health kontrolleri Antigravity settings recovery davranışın�
     return { installed: true, version: "1.0", authValid: null, executable: "agy" };
   };
   const runtime = createBridgeRuntime({ configuration: createConfiguration(root, root), adapters: { antigravity } });
-  await runtime.health(["antigravity"], { probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"] });
+  await runtime.health(["antigravity"], { probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"] });
   assert.deepEqual(observedOptions, [{ recoverStaleSettings: false }]);
   observedOptions.length = 0;
   await runtime.health(["antigravity"]);
@@ -502,15 +502,15 @@ assert.deepEqual(fs.readFileSync(sentinelPath), sentinelBefore);
 
 test("CAP-MCP-01: MCP probe girdisi kapalı enum ve strict sınırlarla doğrulanır", () => {
   assert.deepEqual(antigravityProbeSchema.parse({}), { probeModels: [], probeCapabilities: [], workspaceReadTarget: "temp_workspace" });
-  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"] }).success, true);
-  for (const model of ["gemini_flash_3_8_medium", "gemini_flash_3_8_low", "claude_opus", "gpt_oss_120b"]) {
+  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"] }).success, true);
+  for (const model of ["gemini_4_hydrogen_medium", "gemini_4_hydrogen_low", "claude_opus", "gpt_oss_120b"]) {
     assert.equal(antigravityProbeSchema.safeParse({ probeModels: [model], probeCapabilities: ["modelAccess"] }).success, true, model);
   }
-  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_flash_3_8"], probeCapabilities: ["sandboxStartup"], workspaceReadTarget: "trusted_workspace" }).success, true);
+  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["sandboxStartup"], workspaceReadTarget: "trusted_workspace" }).success, true);
   assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_flash_3_6"], probeCapabilities: ["modelAccess"] }).success, false);
-  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_flash_3_8"], probeCapabilities: ["promptInjection"] }).success, false);
-  assert.equal(antigravityProbeSchema.safeParse({ probeModels: Array(6).fill("gemini_flash_3_8"), probeCapabilities: ["modelAccess"] }).success, false);
-  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_flash_3_8"], probeCapabilities: ["modelAccess"], executionId: "injected" }).success, false);
+  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["promptInjection"] }).success, false);
+  assert.equal(antigravityProbeSchema.safeParse({ probeModels: Array(6).fill("gemini_4_hydrogen_high"), probeCapabilities: ["modelAccess"] }).success, false);
+  assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_4_hydrogen_high"], probeCapabilities: ["modelAccess"], executionId: "injected" }).success, false);
 });
 
 test("CAP-12: agents.json probeTimeoutMs alanı doğrulanır", () => {

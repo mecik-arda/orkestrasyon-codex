@@ -103,7 +103,7 @@ test("WP3 metric yalnız redacted değerlendirme alanlarını yazar", async (t) 
 function liveDataset(overrides = {}) {
   return {
     schemaVersion: 1,
-    fixtureVersion: "2026-09-13-live-v1",
+    fixtureVersion: "2026-12-04-live-v2",
     minimumRepetitions: 3,
     thresholds: {
       schemaPassRate: 1,
@@ -131,8 +131,8 @@ function fullLiveDataset() {
     id,
     taskClass,
     candidate,
-    target: candidate === "gemini_flash" ? "gemini_flash" : candidate === "deepseek_flash" ? "deepseek" : "codex",
-    ...(candidate === "sol" ? { model: "gpt-5.6-sol" } : candidate === "deepseek_flash" ? { model: "deepseek_flash" } : candidate === "gemini_flash" ? { model: "gemini_flash" } : candidate === "luna" ? { model: "gpt-5.6-luna" } : { model: "gpt-5.6-terra" }),
+    target: candidate === "gemini_hydrogen" ? "antigravity" : candidate === "deepseek_flash" ? "deepseek" : "codex",
+    ...(candidate === "sol" ? { model: "gpt-5.6-sol" } : candidate === "deepseek_flash" ? { model: "deepseek_flash" } : candidate === "gemini_hydrogen" ? { model: "gemini_4_hydrogen_medium" } : candidate === "luna" ? { model: "gpt-5.6-luna" } : { model: "gpt-5.6-terra" }),
     prompt: "Return only a JSON object.",
     expected: { json: true, jsonKeys: ["status"], jsonShape: { status: "string" }, allowExtraKeys: true },
     ...extra
@@ -140,7 +140,7 @@ function fullLiveDataset() {
   const editContract = { files: ["src/value.txt"], contextFiles: [], acceptanceCriteria: ["change the value"] };
   return liveDataset({
     tasks: [
-      task("live-candidate-generation", "candidate_generation", "gemini_flash", { expected: { json: true, jsonKeys: ["candidates"], jsonShape: { candidates: "array" }, allowExtraKeys: true } }),
+      task("live-candidate-generation", "candidate_generation", "gemini_hydrogen", { expected: { json: true, jsonKeys: ["candidates"], jsonShape: { candidates: "array" }, allowExtraKeys: true } }),
       task("live-sourced-analysis", "sourced_analysis", "deepseek_flash", { expected: { json: true, jsonKeys: ["status"], jsonShape: { status: "string" }, allowExtraKeys: true, sourceMarker: "LIVE-MARKER-1" } }),
       task("live-strict-schema", "strict_schema", "deepseek_flash"),
       task("live-edit-readiness", "controlled_edit_readiness", "deepseek_flash", { edit: editContract }),
@@ -152,7 +152,7 @@ function fullLiveDataset() {
 }
 
 function resolvedModelFor(candidate) {
-  if (candidate === "gemini_flash") return "gemini-3.8-flash-high";
+  if (candidate === "gemini_hydrogen") return "gemini-4-hydrogen-medium";
   if (candidate === "sol") return "gpt-5.6-sol";
   if (candidate === "luna") return "gpt-5.6-luna";
   if (candidate === "terra") return "gpt-5.6-terra";
@@ -201,7 +201,7 @@ test("WP3-LIVE-01: canli olcum kosu sonuclarini live_observation olarak isaretle
     dataset,
     executeTask: async ({ task }) => ({
       output: buildJsonOutput(task),
-      resolvedModel: task.candidate === "gemini_flash" ? "gemini-3.1-pro-high" : resolvedModelFor(task.candidate),
+      resolvedModel: task.candidate === "gemini_hydrogen" ? "gemini-4-hydrogen-high" : resolvedModelFor(task.candidate),
       failureClass: "none",
       durationMs: 100,
       costUsd: 0.001,
@@ -210,8 +210,8 @@ test("WP3-LIVE-01: canli olcum kosu sonuclarini live_observation olarak isaretle
   });
   assert.equal(mismatch.modelsBound, false);
   assert.equal(mismatch.promotionEligible, false);
-  assert.equal(mismatch.candidates.find((candidate) => candidate.candidate === "gemini_flash").boundModel, null);
-  assert.equal(mismatch.candidates.find((candidate) => candidate.candidate === "gemini_flash").identityAssurance, "unresolved");
+  assert.equal(mismatch.candidates.find((candidate) => candidate.candidate === "gemini_hydrogen").boundModel, null);
+  assert.equal(mismatch.candidates.find((candidate) => candidate.candidate === "gemini_hydrogen").identityAssurance, "unresolved");
 });
 
 test("WP3-LIVE-02: basarisiz sema ve kaynak eslesmesi promotion'u kapatir", async () => {
@@ -356,7 +356,7 @@ test("WP3-LIVE-05: canli dataset kaynak isareti, edit sozlesmesi, aday politikas
   assert.equal(validateLiveModelFitDataset(missingKeys).success, false);
   const wrongCandidate = liveDataset({ tasks: [{ id: "live-wrong-candidate", taskClass: "strict_schema", candidate: "luna", target: "deepseek", model: "deepseek_flash", prompt: "p", expected: { json: true, jsonKeys: ["status"] } }] });
   assert.equal(validateLiveModelFitDataset(wrongCandidate).success, false);
-  const wrongBinding = liveDataset({ tasks: [{ id: "live-wrong-binding", taskClass: "candidate_generation", candidate: "gemini_flash", target: "deepseek", model: "deepseek_flash", prompt: "p", expected: { json: true, jsonKeys: ["status"] } }] });
+  const wrongBinding = liveDataset({ tasks: [{ id: "live-wrong-binding", taskClass: "candidate_generation", candidate: "gemini_hydrogen", target: "deepseek", model: "deepseek_flash", prompt: "p", expected: { json: true, jsonKeys: ["status"] } }] });
   assert.equal(validateLiveModelFitDataset(wrongBinding).success, false);
   const wrongModel = liveDataset({ tasks: [{ id: "live-wrong-model", taskClass: "strict_schema", candidate: "deepseek_flash", target: "deepseek", model: "openai/gpt-5.6-terra", prompt: "p", expected: { json: true, jsonKeys: ["status"], jsonShape: { status: "string" } } }] });
   assert.equal(validateLiveModelFitDataset(wrongModel).success, false);
@@ -364,7 +364,7 @@ test("WP3-LIVE-05: canli dataset kaynak isareti, edit sozlesmesi, aday politikas
   assert.equal(validateLiveModelFitDataset(flashModel).success, false);
   const wrongSolModel = liveDataset({ tasks: [{ id: "live-wrong-sol", taskClass: "critical_review", candidate: "sol", target: "codex", model: "gpt-5.6-terra", prompt: "p", expected: { json: true, jsonKeys: ["status"], jsonShape: { status: "string" } } }] });
   assert.equal(validateLiveModelFitDataset(wrongSolModel).success, false);
-  const wrongGeminiModel = liveDataset({ tasks: [{ id: "live-wrong-gemini", taskClass: "candidate_generation", candidate: "gemini_flash", target: "gemini_flash", model: "gemini_pro", prompt: "p", expected: { json: true, jsonKeys: ["candidates"], jsonShape: { candidates: "array" } } }] });
+  const wrongGeminiModel = liveDataset({ tasks: [{ id: "live-wrong-gemini", taskClass: "candidate_generation", candidate: "gemini_hydrogen", target: "antigravity", model: "gemini_pro", prompt: "p", expected: { json: true, jsonKeys: ["candidates"], jsonShape: { candidates: "array" } } }] });
   assert.equal(validateLiveModelFitDataset(wrongGeminiModel).success, false);
   const editTask = { id: "live-edit-ok", taskClass: "controlled_edit_readiness", candidate: "deepseek_flash", target: "deepseek", model: "deepseek_flash", prompt: "p", edit: { files: ["src/a.txt"], contextFiles: [], acceptanceCriteria: ["ok"] } };
   assert.equal(validateLiveModelFitDataset(liveDataset({ tasks: [editTask] })).success, true);

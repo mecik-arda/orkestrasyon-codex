@@ -623,7 +623,7 @@ test("RSM-08: unsupported Antigravity source transport is classified as prefligh
   let adapterCalls = 0;
   adapter.execute = async () => {
     adapterCalls += 1;
-    return createSuccessSubagentResult("antigravity", "gemini-3.8-flash-high", { result: "not expected" });
+    return createSuccessSubagentResult("antigravity", "gemini-4-hydrogen-high", { result: "not expected" });
   };
   const runtime = createBridgeRuntime({
     configuration: {
@@ -638,9 +638,9 @@ test("RSM-08: unsupported Antigravity source transport is classified as prefligh
   });
 
   const result = await runtime.run({
-    target: "gemini_flash_3_8",
+    target: "gemini_4_hydrogen_high",
     prompt: "Review the selected source.",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only",
     trustedWorkspace: root,
     caller: "test_review",

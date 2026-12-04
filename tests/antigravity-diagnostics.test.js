@@ -11,7 +11,7 @@ import { validateSubagentResult } from "../subagent-bridge/src/schemas/core-sche
 
 const fixturePath = fileURLToPath(new URL("./fixtures/antigravity-provider-fixture.js", import.meta.url));
 
-async function executeFixture(scenario, { workspace, timeoutMs = 30000, executionTimeoutMs = 30000, model = "gemini_flash_3_8" }) {
+async function executeFixture(scenario, { workspace, timeoutMs = 30000, executionTimeoutMs = 30000, model = "gemini_4_hydrogen_high" }) {
   const adapter = createAntigravityAdapter({
     antigravity: {
       executable: process.execPath,

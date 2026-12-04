@@ -187,7 +187,7 @@ test("CAP-PROBE-04: noktali ve egik cizgili model adlari live_observation kaydin
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const { appendRedactedRunMetric } = await import("../subagent-bridge/src/metrics.js");
   const configuration = { statePaths: { logs: path.join(root, "logs") }, observability: { maxMetricFileBytes: 1048576 } };
-  for (const model of ["gemini-3.8-flash-high", "deepseek/deepseek-v4-pro"]) {
+  for (const model of ["gemini-4-hydrogen-high", "deepseek/deepseek-v4-pro"]) {
     await appendRedactedRunMetric(configuration, {
       recordType: "live_observation",
       recordedAt: "2026-09-13T00:00:00.000Z",
@@ -200,7 +200,7 @@ test("CAP-PROBE-04: noktali ve egik cizgili model adlari live_observation kaydin
   }
   const metricsDirectory = path.join(root, "logs", "metrics");
   const records = fs.readdirSync(metricsDirectory).flatMap((entry) => fs.readFileSync(path.join(metricsDirectory, entry), "utf8").split("\n").filter(Boolean)).map((line) => JSON.parse(line));
-  assert.deepEqual(records.map((record) => record.model).sort(), ["deepseek/deepseek-v4-pro", "gemini-3.8-flash-high"]);
+  assert.deepEqual(records.map((record) => record.model).sort(), ["deepseek/deepseek-v4-pro", "gemini-4-hydrogen-high"]);
 });
 
 test("CAP-PROBE-05: gomulu token tam eslesme sayilmaz", async (t) => {

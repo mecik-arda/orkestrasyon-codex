@@ -84,24 +84,25 @@ function createConfiguration(packageRoot, stateRoot) {
 }
 
 test("P0-ROUTE: canonical targets resolve to one backend", () => {
-  assert.deepEqual(resolveRuntimeRoute({ target: "gemini_flash" }), { backend: "antigravity", model: "gemini_flash" });
-  assert.deepEqual(resolveRuntimeRoute({ target: "gemini_flash_3_8" }), { backend: "antigravity", model: "gemini_flash_3_8" });
-  assert.deepEqual(resolveRuntimeRoute({ target: "claude_sonnet" }), { backend: "antigravity", model: "claude_sonnet" });
+  assert.deepEqual(resolveRuntimeRoute({ target: "gemini_4_hydrogen_high" }), { backend: "antigravity", model: "gemini_4_hydrogen_high" });
+  assert.deepEqual(resolveRuntimeRoute({ target: "gemini_4_hydrogen_high" }), { backend: "antigravity", model: "gemini_4_hydrogen_high" });
+  assert.throws(() => resolveRuntimeRoute({ target: "claude_sonnet" }), /disabled by the current access policy/u);
   assert.throws(() => resolveRuntimeRoute({ target: "gemini_pro" }), /disabled by the current access policy/u);
   assert.throws(() => resolveRuntimeRoute({ target: "gemini_flash_3_7" }), /disabled by the current access policy/u);
   assert.throws(() => resolveRuntimeRoute({ target: "antigravity", model: "gemini_pro" }), /disabled by the current access policy/u);
   assert.deepEqual(resolveRuntimeRoute({ target: "codex" }), { backend: "codex", model: "default" });
   assert.deepEqual(resolveRuntimeRoute({ target: "native_claude", model: "sonnet" }), { backend: "claude_code", model: "sonnet" });
   assert.deepEqual(resolveRuntimeRoute({ target: "native_claude" }), { backend: "claude_code", model: "sonnet" });
+  for (const target of ["gemini_flash", "gemini_flash_3_8", "claude_opus", "gpt_oss_120b"]) assert.throws(() => resolveRuntimeRoute({ target }), /disabled by the current access policy/u);
   for (const target of ["opencode", "glm", "kimi", "qwen"]) assert.throws(() => resolveRuntimeRoute({ target } ), /unsupported runtime target/u);
   assert.equal(publicToolSchemas.runAntigravity.safeParse({ prompt: "inspect", model: "gemini_pro", mode: "read_only" }).success, false);
   assert.equal(publicToolSchemas.runAntigravity.safeParse({ prompt: "inspect", model: "gemini_flash_3_7", mode: "read_only" }).success, false);
-  assert.equal(publicToolSchemas.runAntigravity.safeParse({ prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only" }).success, true);
+  assert.equal(publicToolSchemas.runAntigravity.safeParse({ prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only" }).success, true);
   assert.equal(antigravityProbeSchema.safeParse({ probeModels: ["gemini_pro", "gemini_flash_3_7"], probeCapabilities: ["modelAccess"] }).success, true);
   assert.equal(publicToolSchemas.runAntigravity.safeParse({ prompt: "inspect", model: "gemini_flash_3_6", mode: "read_only" }).success, false);
   const scopedAntigravity = publicToolSchemas.runAntigravity.safeParse({
     prompt: "inspect",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only",
     reviewScope: ["docs/overview.md"]
   });
@@ -109,7 +110,7 @@ test("P0-ROUTE: canonical targets resolve to one backend", () => {
   assert.match(scopedAntigravity.error.issues.at(-1).message, /Antigravity does not support host source-bundle reviewScope/u);
   const requiredAntigravityReview = publicToolSchemas.runAntigravity.safeParse({
     prompt: "inspect",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only",
     reviewEvidenceRequirement: "required"
   });
@@ -142,7 +143,7 @@ test("P0-ANTIGRAVITY-DISABLED: inaccessible Gemini aliases fail before provider 
 
 test("P0-PUBLIC: bridge-owned metadata is rejected by every public schema", () => {
   const schemaCases = {
-    runAntigravity: { input: { prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only" }, allowedBridgeFields: ["workspace"] },
+    runAntigravity: { input: { prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only" }, allowedBridgeFields: ["workspace"] },
     runClaudeCode: { input: { prompt: "inspect", mode: "read_only" } },
     runCodex: { input: { prompt: "inspect", mode: "read_only" } },
     runProfile: { input: { prompt: "inspect", profile: "quick_read" } },
@@ -196,7 +197,7 @@ test("P0-ANTIGRAVITY-WORKSPACE: izinli harici workspace salt okunur Gemini çağ
     runtime: {
       async run(request) {
         observedWorkspace = request.trustedWorkspace;
-        return successResult("antigravity", "gemini_flash_3_8");
+        return successResult("antigravity", "gemini_4_hydrogen_high");
       }
     },
     trustedWorkspace,
@@ -206,7 +207,7 @@ test("P0-ANTIGRAVITY-WORKSPACE: izinli harici workspace salt okunur Gemini çağ
 
   await handlers.runAntigravity({
     prompt: "inspect",
-    model: "gemini_flash_3_8",
+    model: "gemini_4_hydrogen_high",
     mode: "read_only",
     workspace: externalWorkspace
   });
@@ -220,17 +221,17 @@ test("P0-ANTIGRAVITY-WORKSPACE: harici workspace düzenleme modunda ve izinli k�
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
   const handlers = createMcpToolHandlers({
-    runtime: { async run() { return successResult("antigravity", "gemini_flash_3_8"); } },
+    runtime: { async run() { return successResult("antigravity", "gemini_4_hydrogen_high"); } },
     trustedWorkspace: root,
     configuration: { allowedRoots: [root], workspacePolicy: { antigravityDeniedRootPaths: [] } }
   });
 
   await assert.rejects(
-    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_flash_3_8", mode: "edit", workspace: root }),
+    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "edit", workspace: root }),
     /expected "read_only"/
   );
   await assert.rejects(
-    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", workspace: outside }),
+    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", workspace: outside }),
     /izinli köklerin dışında/
   );
 });
@@ -241,16 +242,16 @@ test("P0-ANTIGRAVITY-EVIDENCE: genel Antigravity aracı yalnız salt okunur ça�
     runtime: {
       async run(request) {
         requests.push(request);
-        return successResult("antigravity", "gemini_flash_3_8");
+        return successResult("antigravity", "gemini_4_hydrogen_high");
       }
     },
     trustedWorkspace: "C:\\trusted",
     caller: "openCode"
   });
 
-  await handlers.runAntigravity({ prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only" });
-  await handlers.runAntigravity({ prompt: "research online sources for this topic", model: "gemini_flash_3_8", mode: "read_only" });
-  await assert.rejects(() => handlers.runAntigravity({ prompt: "change", model: "gemini_flash_3_8", mode: "edit" }), /expected "read_only"/);
+  await handlers.runAntigravity({ prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only" });
+  await handlers.runAntigravity({ prompt: "research online sources for this topic", model: "gemini_4_hydrogen_high", mode: "read_only" });
+  await assert.rejects(() => handlers.runAntigravity({ prompt: "change", model: "gemini_4_hydrogen_high", mode: "edit" }), /expected "read_only"/);
 
   assert.equal(requests[0].webEvidenceRequired, undefined);
   assert.equal(typeof requests[0].webEvidenceRepairPrompt, "string");
@@ -273,13 +274,13 @@ test("P0-ANTIGRAVITY-WORKSPACE: Gemini 3.8 Flash vault workspace'ini provider ö
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let executions = 0;
   const handlers = createMcpToolHandlers({
-    runtime: { async run() { executions += 1; return successResult("antigravity", "gemini-3.8-flash-high"); } },
+    runtime: { async run() { executions += 1; return successResult("antigravity", "gemini-4-hydrogen-high"); } },
     trustedWorkspace: root,
     configuration: { allowedRoots: [root], workspacePolicy: { antigravityDeniedRootPaths: [vault] } }
   });
 
   await assert.rejects(
-    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_flash_3_8", mode: "read_only", workspace: vaultChild }),
+    () => handlers.runAntigravity({ prompt: "inspect", model: "gemini_4_hydrogen_high", mode: "read_only", workspace: vaultChild }),
     /korunan kökün içinde/
   );
   assert.equal(executions, 0);
@@ -392,7 +393,7 @@ test("P0-ANTIGRAVITY-RETRY: Antigravity retry backoff beklemesini uygular", asyn
     sleep: async (delayMs) => { delays.push(delayMs); }
   });
 
-  const result = await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  const result = await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
 
   assert.equal(result.ok, true);
   assert.equal(attempts, 2);
@@ -751,7 +752,7 @@ test("P0-DIAG: runtime adapter attempt tanısını ve retry kararını attempt k
     }
   }));
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity }, sleep: async () => {} });
-  const result = await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  const result = await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
   const record = result.metrics.attempts.at(-1);
   assert.equal(result.ok, false);
   assert.equal(record.failureClass, "process_exit");
@@ -1016,7 +1017,7 @@ test("P0-HEALTH: runtime returns canonical adapter health", async (t) => {
   assert.deepEqual(Object.keys(health.adapters).sort(), ["antigravity", "claude_code", "codex"]);
   assert.ok(Object.values(health.adapters).every((entry) => entry.health.installed));
   assert.ok(Object.hasOwn(health.circuits, "antigravity"));
-  assert.ok(Object.hasOwn(health.circuits, "antigravity:gemini-3.8-flash-high"));
+  assert.ok(Object.hasOwn(health.circuits, "antigravity:gemini-4-hydrogen-high"));
   assert.equal(Object.keys(health.circuits).some((key) => key.startsWith("opencode:")), false);
   const healthMetricsPath = path.join(root, "logs", "metrics", "bridge-health-runs.jsonl");
   assert.equal(fs.readFileSync(healthMetricsPath, "utf8").trim().split("\n").length, 1);
@@ -1110,13 +1111,13 @@ test("P0-CIRCUIT: Antigravity model circuit'i diğer aktif modeli etkilemez", as
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const configuration = createConfiguration(root, root);
   configuration.orchestration = { circuitBreaker: { failureThreshold: 1, windowMs: 60000, openMs: 30000 } };
-  const antigravity = createFakeAdapter("antigravity", async (request) => request.model === "gemini_flash_3_8"
+  const antigravity = createFakeAdapter("antigravity", async (request) => request.model === "gemini_4_hydrogen_high"
     ? failureResult("antigravity", request.model, "network error", "network")
     : successResult("antigravity", request.model));
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity }, sleep: async () => {} });
-  await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
-  const blocked = await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
-  const available = await runtime.run({ target: "claude_sonnet", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  const blocked = await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  const available = await runtime.run({ target: "gemini_4_hydrogen_medium", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
   assert.equal(blocked.reason, "provider_circuit_open");
   assert.equal(available.ok, true);
 });
@@ -1132,8 +1133,8 @@ test("P0-CIRCUIT: aynı Antigravity resolved modeli aliaslar arasında paylaşı
     return failureResult("antigravity", request.model, "network error", "network");
   });
   const runtime = createBridgeRuntime({ configuration, adapters: { antigravity }, sleep: async () => {} });
-  await runtime.run({ target: "gemini_flash", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
-  const blockedAlias = await runtime.run({ target: "gemini_flash_3_8", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
+  const blockedAlias = await runtime.run({ target: "gemini_4_hydrogen_high", prompt: "inspect", mode: "read_only", trustedWorkspace: root, caller: "test", delegationDepth: 0 });
   assert.equal(blockedAlias.reason, "provider_circuit_open");
   assert.equal(attempts, 2);
 });
@@ -1149,7 +1150,7 @@ test("P0-FALLBACK: yalnız read-only task profile policy hedeflerine geçer", as
         mode: "read_only",
         priority: 10,
         cacheable: false,
-        fallbackTargets: [{ target: "gemini_flash" }]
+        fallbackTargets: [{ target: "gemini_4_hydrogen_medium" }]
       }
     },
     circuitBreaker: { failureThreshold: 5, windowMs: 60000, openMs: 30000 }

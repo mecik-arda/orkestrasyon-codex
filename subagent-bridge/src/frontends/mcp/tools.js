@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { validateWorkspace } from "../../config.js";
 import { ANTIGRAVITY_ACTIVE_MODEL_ALIASES, ANTIGRAVITY_MODEL_MAP } from "../../adapters/antigravity-adapter.js";
+import { CODEX_SUPPORTED_MODEL_IDS } from "../../adapters/codex-adapter.js";
 import { detectWebIntent } from "../../web-evidence.js";
 import { validateClaudeSonnetAcceptanceOutput } from "../../services/claude-sonnet-acceptance.js";
 import { p2PreparedEditPolicy } from "../../services/p2-prepared-edit-policy.js";
@@ -20,6 +21,7 @@ import {
 const readOnlyModeSchema = z.literal("read_only").default("read_only");
 const timeoutSecondsSchema = z.number().int().min(10).max(1200).optional();
 const profileSchema = z.string().min(1).max(64);
+const codexModelSchema = z.string().min(1).max(120).refine((model) => model === "default" || CODEX_SUPPORTED_MODEL_IDS.has(model), "unsupported Codex model ID");
 const reviewScopeSchema = z.array(z.string().min(1).max(500)).min(1).max(50).optional();
 const reviewEvidenceRequirementSchema = z.enum(["best_effort", "required"]).default("best_effort");
 const approvalRequestIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -92,7 +94,7 @@ export const publicToolSchemas = {
   }).strict().superRefine(refineDirectReviewScope),
   runCodex: z.object({
     prompt: z.string().min(1).max(60000),
-    model: z.string().min(1).max(120).default("gpt-6.1-sol"),
+    model: codexModelSchema.default("gpt-6.1-sol"),
     mode: readOnlyModeSchema,
     timeout_seconds: timeoutSecondsSchema,
     reviewEvidenceRequirement: reviewEvidenceRequirementSchema,

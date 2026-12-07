@@ -8,7 +8,7 @@ Hades Orchestrator is a provider-neutral orchestration system in which Codex Des
 
 Smoke Vault boundary (2026-11-04): `npm run smoke` creates a temporary policy, runtime profile and synthetic Vault, then runs MCP health, catalog and memory checks only against that fixture. The synthetic child environment keeps only required operating-system variables and does not inherit provider credentials, the personal runtime configuration, or personal profile paths. Passing this smoke verifies the synthetic stdio setup; it does not establish personal Vault health or the state of an already-running Desktop Hades process. `npm run smoke:vault` is a separate explicit opt-in that uses the active personal configuration for MCP catalog and memory-health checks, then searches for and reads one matching Vault note. It skips provider health calls and whole-Vault review. Run it only when that access is specifically needed and authorized. The earlier 2026-11-03 smoke invocation that read a real Vault note was unauthorized; its record is retained in the independent review package and is not treated as valid smoke evidence.
 
-Current transition status (2026-11-23): Pull requests [#1](https://github.com/mecik-arda/orkestrasyon-codex/pull/1) and [#2](https://github.com/mecik-arda/orkestrasyon-codex/pull/2) are merged into `main`; PR #2 squash merge is `573de4380f3c63479a4383e2aa0ad73f58ef2e31`. Its tree matches the reviewed feature head `9d2a2c5c89ef5e10c16ff7d2b3dbadac2fd4560e`. The documented P0-P5 functional gates are accepted for their stated scope. Gemini 3.8 Flash High/Medium/Low and GPT-OSS 120B have recorded read-only task successes. Native Claude Code remains outside scope because no subscription is available; the distribution agents template ships it disabled, and runtime dispatch honors an explicit disabled setting before invoking an adapter. Gemini High `web_research` remains a separate, unaccepted live capability: the recorded task lacked a completed web-tool event and timed out, while a separate probe did not establish web-read access. The local web-evidence false-positive found during follow-up was fixed and passed synthetic verification, but this does not prove live web access. The historical GPT-OSS probe reported a temporary-directory cleanup `process_error`; its task passed, but that old cleanup outcome cannot be reconstructed. The requested final Sol review is blocked by the repository secret preflight; no source was delivered for that call. CI is not a completion gate. The offline classifier evaluation does not justify enabling the AST policy, which remains disabled. Each checkout still needs its own local Codex MCP configuration, so this merge does not configure every local checkout or attest the running Desktop process. See the [post-merge integration audit](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md#2026-11-22-pr-2-post-merge-dogrulamasi), the [startup repair report](docs/reports/CODEX_MCP_CALISMA_DIZINI_VE_ACCOUNT_READ_ONARIMI_2026-11-17.md), and the [transition evidence](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md).
+Historical transition status recorded on 2026-11-23: Pull requests [#1](https://github.com/mecik-arda/orkestrasyon-codex/pull/1) and [#2](https://github.com/mecik-arda/orkestrasyon-codex/pull/2) are merged into `main`; PR #2 squash merge is `573de4380f3c63479a4383e2aa0ad73f58ef2e31`. Its tree matches the reviewed feature head `9d2a2c5c89ef5e10c16ff7d2b3dbadac2fd4560e`. The documented P0-P5 functional gates are accepted for their stated scope. Gemini 3.8 Flash High/Medium/Low and GPT-OSS 120B have recorded read-only task successes. Native Claude Code remains outside scope because no subscription is available; the distribution agents template ships it disabled, and runtime dispatch honors an explicit disabled setting before invoking an adapter. Gemini High `web_research` remains a separate, unaccepted live capability: the recorded task lacked a completed web-tool event and timed out, while a separate probe did not establish web-read access. The local web-evidence false-positive found during follow-up was fixed and passed synthetic verification, but this does not prove live web access. The historical GPT-OSS probe reported a temporary-directory cleanup `process_error`; its task passed, but that old cleanup outcome cannot be reconstructed. The requested final Sol review is blocked by the repository secret preflight; no source was delivered for that call. CI is not a completion gate. The offline classifier evaluation does not justify enabling the AST policy, which remains disabled. Each checkout still needs its own local Codex MCP configuration, so this merge does not configure every local checkout or attest the running Desktop process. See the [post-merge integration audit](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md#2026-11-22-pr-2-post-merge-dogrulamasi), the [startup repair report](docs/reports/CODEX_MCP_CALISMA_DIZINI_VE_ACCOUNT_READ_ONARIMI_2026-11-17.md), and the [transition evidence](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md).
 
 Current transition status (2026-11-25): PR #3, the post-PR #2 web-evidence and GPT-OSS follow-up, was squash-merged into `main` as `32c69540a1e1bb99cbc3d4d4094ca7308826f16b`. Its tree `4b613fb0921677d8e29b9e118bb33732a53974f8` matches the reviewed PR head tree. The latest full `npm run verify:local` after the code and test changes passed: 1,268 tests passed, 5 Windows-conditional skips, 0 failures; synthetic smoke and config/Vault verification passed. Subsequent commits were documentation-only. Gitleaks scanned the six-commit follow-up range and found no leaks. The user waived the Sol review for this scope; no independent Sol review is claimed. Gemini High live web-read remains unaccepted as a separate capability, native Claude Code remains out of scope because no subscription is available, and hosted CI is not a completion gate. Workspace identity verifies the checkout path but does not attest the running Hades source revision or loaded commit. See the [2026-11-25 merge status](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md#2026-11-25-pr-3-merge-durumu).
 
@@ -96,7 +96,7 @@ Codex Desktop Host
 └─ project MCP configuration → subagent-bridge
      ├─ MCP Frontend         → trusted host workspace injection
      ├─ Bridge Runtime       → canonical router, capability, lock, retry, cancellation
-     ├─ AntigravityAdapter   → AGY (Gemini 3.8 Flash, Claude Sonnet)
+     ├─ AntigravityAdapter   → AGY (Gemini 4 Hydrogen)
      ├─ ClaudeCodeAdapter    → native Claude Code
      ├─ CodexAdapter         → official OpenAI Codex CLI
      └─ Observability        → global redacted metrics + opt-in .hades mirror
@@ -198,7 +198,7 @@ The OpenCode batch-progress plugin and its installation path are retired.
 DeepSeek uses the separate official API adapter. Its 2026-10-19 local stdio pilots and 2026-11-03 P4 live Hades read-only and disposable-edit acceptances passed under their exact bounded scopes. The live edit remained a disposable preview and did not change the source workspace. These acceptances do not establish a general DeepSeek edit route or source integration; actual provider cost and CLI-internal inference count remain unknown. OpenCode production runtime registration and provider routes are retired; legacy targets fail closed.
 
 ```text
-Gemini 3.8 Flash / Antigravity Claude Sonnet → AntigravityAdapter → AGY
+Gemini 4 Hydrogen         → AntigravityAdapter → AGY
 Codex                   → CodexAdapter → official standalone codex.exe
 Native Claude Code      → ClaudeCodeAdapter
 DeepSeek Flash          → DeepSeekApiAdapter → https://api.deepseek.com/chat/completions (deepseek-flash, read-only)
@@ -228,7 +228,7 @@ Codex currently accepts `gpt-6.1-terra`, `gpt-6.2-sol`, and `gpt-6.2-astra` thro
 
 The current local `agy models` catalog lists Gemini 4 Hydrogen High, Medium, Low, and XHigh. Those four exact CLI IDs are mapped to `gemini_4_hydrogen_*` aliases and exposed through the Antigravity MCP schema. Live tool-free tasks on 2026-12-04 returned `READY` for High and `42` for Medium, Low, and XHigh. The broader [Antigravity catalog](https://antigravity.google/docs/models) also lists Gemini 4 Neon, Carbon, and Argon, but this account's CLI does not list them, so they are not callable aliases in this checkout. Antigravity Orchestrator is a planner/executor mode rather than a single model ID and is not represented as a model alias.
 
-The Antigravity catalog marks Gemini 3.8 Flash, Claude 4.6, and GPT-OSS 120B for removal on 2026-11-30. Their old aliases are disabled in normal runs. The current `web_research_fast`, `web_research`, and `file_audit` profiles use Gemini 4 Hydrogen Low/Medium. The live model-fit evaluation candidate is bound to Hydrogen Medium; historical offline measurements retain their original Gemini 3.8 identity.
+The Antigravity catalog observation recorded on 2026-12-04 listed 2026-11-30 as the removal date for Gemini 3.8 Flash, Claude 4.6, and GPT-OSS 120B. Their old aliases are disabled in normal runs. The current `web_research_fast`, `web_research`, and `file_audit` profiles use Gemini 4 Hydrogen Low/Medium. The live model-fit evaluation candidate is bound to Hydrogen Medium; historical offline measurements retain their original Gemini 3.8 identity.
 
 ### Historical provider and task-profile records
 
@@ -244,8 +244,8 @@ low_cost_glm_highspeed  → GLM 5.2 HighSpeed, read_only, 22, cache enabled
 glm_analysis            → GLM 5.2, read_only, 18, cache enabled
 kimi_analysis           → Kimi K2.5 Instruct, read_only, 18, cache enabled
 qwen_analysis           → Qwen3 Coder 480B, read_only, 18, cache enabled
-web_research_fast       → Gemini 3.8 Flash, read_only, 25, cache enabled
-web_research / file_audit → Gemini 3.8 Flash, read_only, 20, cache enabled
+web_research_fast       → Gemini 3.8 Flash, read_only, 25, cache enabled (historical)
+web_research / file_audit → Gemini 3.8 Flash, read_only, 20, cache enabled (historical)
 review                  → Codex Terra, read_only, 20, cache enabled
 critical_review         → Codex Sol, read_only, 15, cache enabled
 sol6_review             → GPT-6 Sol, read_only, 13, cache enabled
@@ -275,7 +275,7 @@ Backups are created under `~/.config/subagent-bridge/backups/`; use `npm run con
 
 ### Verified provider matrix
 
-Antigravity Gemini 3.8 Flash and Codex have historical route validation. DeepSeek Flash is configured through the official API adapter; its local stdio pilots and 2026-11-03 bounded live Hades read-only and disposable-edit acceptances passed strict result validation. The live edit remained a disposable preview and did not promote to the source workspace; these results do not prove a general edit capability or current Desktop process revision. Gemini Pro and Gemini 3.7 Flash returned modelAccess unavailable in live probes on 2026-10-14 and are disabled from normal execution. GPT-6 Luna, GPT-6 Sol and GPT-6 Astra are verified Codex identities; GPT-6 Luna/Sol are preferred for those roles. Claude Code requires an active subscription and its native acceptance phase is closed here.
+The current Antigravity run allowlist contains Gemini 4 Hydrogen High, Medium, Low and XHigh. The current Codex allowlist also accepts GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.2 Astra; their profile availability and selection guidance are documented in the current model catalog above. Older Gemini 3.8, Claude 4.6 and GPT-OSS 120B acceptance records are historical and those aliases are disabled for normal runs. Gemini Pro and Gemini 3.7 Flash returned modelAccess unavailable in live probes on 2026-10-14 and remain disabled. DeepSeek Flash is configured through the official API adapter; its local stdio pilots and 2026-11-03 bounded live Hades read-only and disposable-edit acceptances passed strict result validation. The live edit remained a disposable preview and did not promote to the source workspace; these results do not prove a general edit capability or current Desktop process revision. Claude Code requires an active subscription and its native acceptance phase is closed here.
 
 The independent DeepSeek route uses the official `https://api.deepseek.com` API and canonical `deepseek-flash` model ID. `DEEPSEEK_API_KEY` is read from the process environment and can be configured for the Windows user with `scripts/set-deepseek-api-key.ps1`; never place the key in repository files. The adapter uses JSON mode, host-side result validation and an atomic pilot admission ledger capped at 1 USD, including a conservative reservation for the earlier direct smoke call. HTTP response bodies for chat completions and model catalog checks are cumulatively capped by `deepseek.maxOutputBytes` (8 MiB maximum). The cap counts bytes exposed to the application by Fetch, after any transport decoding; it is distinct from API `max_tokens`, process stdout/stderr limits, and the final normalized task-result schema. A narrower execution limit can reduce the host cap but cannot enlarge it. Only `read_only` execution is available through the general tool; the separately gated disposable edit pilot does not promote changes into the source workspace. The 2026-10-19 local stdio pilots passed. In the separate 2026-11-03 P4 live Hades acceptance, bounded read-only and disposable-edit tasks passed; the edit remained a preview and did not change the source workspace. These results do not establish general edit or source promotion, and usage-based cost estimates are not provider invoices.
 
@@ -288,16 +288,13 @@ For a validated DeepSeek source review, `complete_to_api` records the bridge's o
 The canonical executable is `%LOCALAPPDATA%\agy\bin\agy.exe` and is invoked as `agy` through PATH.
 
 ```text
-gemini_flash      → gemini-3.8-flash-high
-gemini_flash_3_8  → gemini-3.8-flash-high
-gemini_flash_3_8_medium → gemini-3.8-flash-medium
-gemini_flash_3_8_low → gemini-3.8-flash-low
-claude_sonnet     → claude-sonnet-4-6
-claude_opus       → claude-opus-4-6-thinking
-gpt_oss_120b      → gpt-oss-120b-medium
+gemini_4_hydrogen_high   → gemini-4-hydrogen-high
+gemini_4_hydrogen_medium → gemini-4-hydrogen-medium
+gemini_4_hydrogen_low    → gemini-4-hydrogen-low
+gemini_4_hydrogen_xhigh  → gemini-4-hydrogen-xhigh
 ```
 
-These aliases are explicit choices for `run_antigravity_subagent`; they do not change task-profile defaults. The installed Antigravity CLI catalog listed Gemini 3.8 Flash High, Medium and Low, Claude Sonnet 4.6, Claude Opus 4.6 and GPT-OSS 120B on 2026-11-19. The live Hades schema exposed `gemini_flash_3_8_low` after reload on 2026-11-19. A bounded read-only task then resolved to `gemini-3.8-flash-low` and returned the expected structured result in one attempt. Gemini High's live web evidence acceptance remains open. An `ACTIVE` web-tool trace is classified as `not_observed`; only a completed `DONE` event with output can bind source evidence, so this local trace fix does not pass the live acceptance. Prior bounded calls succeeded once for Claude Sonnet 4.6, Claude Opus 4.6 and GPT-OSS 120B; Gemini 3.8 Flash Medium returned `rate_limited` in an earlier run. On 2026-11-20 it completed a bounded live read-only task in one attempt after the web-intent false-positive fix. Google's [model catalog](https://antigravity.google/docs/models) lists Claude 4.6 and GPT-OSS 120B for removal on 2026-11-18, while the local CLI catalog still listed them on 2026-11-19. Treat this difference as a current-state observation and check account/model access before relying on those routes. Gemini 4 Carbon, Argon and Hydrogen were unavailable in the installed CLI catalog and are not accepted run aliases.
+These four aliases are explicit choices for `run_antigravity_subagent`; they do not change task-profile defaults. The local `agy models` catalog and live Hades schema both listed these Gemini 4 Hydrogen models on 2026-12-04. Bounded tool-free tasks on that date resolved to their matching model IDs and returned the expected values. The wider [Antigravity catalog](https://antigravity.google/docs/models) also lists Neon, Carbon and Argon, but they were absent from this account's CLI catalog and are not callable aliases in this checkout. Antigravity Orchestrator is a planner/executor mode, not a model alias. The former Gemini 3.8 Flash, Claude 4.6 and GPT-OSS 120B routes and their acceptance results are historical; those aliases are disabled in normal runs. Gemini High web-evidence acceptance remains a separate capability gate and is not implied by tool-free task success.
 
 `gemini_pro` and `gemini_flash_3_7` are disabled for normal run calls after live access probes reported unavailable. They remain accepted only by the explicit `check_antigravity_subagent` capability-probe schema, to allow future access diagnostics; they are absent from active run aliases and task-profile fallbacks. Probe permission does not enable model execution.
 
@@ -360,7 +357,7 @@ The shared core is re-opened only for a confirmed production bug, a new provider
 
 ## Model roles
 
-Codex defines scope and architecture, runs code and tests, and verifies results. Gemini 3.8 Flash High/Medium/Low have bounded live read-only task evidence; the High-backed `web_research` route still lacks live web-evidence acceptance. Gemini Pro and Gemini 3.7 Flash remain disabled after unavailable access probes. GPT-OSS 120B has bounded read-only evidence, but the current Antigravity catalog lists its removal date as November 30, 2026; do not treat it as a long-term route. Use an explicitly authorized active Codex model for second opinions. Native Claude Code stays disabled without a subscription; Antigravity Claude model aliases are a separate provider path. DeepSeek has a separate official API adapter; bounded P4 read-only and disposable-edit acceptance passed, but no general DeepSeek edit route is enabled and no retired OpenCode-backed provider route is callable.
+Codex defines scope and architecture, runs code and tests, and verifies results. Gemini 4 Hydrogen High/Medium/Low/XHigh are the current Antigravity run aliases and have bounded live tool-free task evidence recorded on 2026-12-04. The `web_research_fast`, `web_research` and `file_audit` profiles use Hydrogen Low or Medium; successful tool-free tasks do not establish live web-evidence acceptance. Gemini Pro and Gemini 3.7 Flash remain disabled after unavailable access probes. Gemini 3.8 Flash, Claude 4.6 and GPT-OSS 120B acceptance records are historical; their aliases are disabled in normal runs. Use an explicitly authorized active Codex model for second opinions. Native Claude Code stays disabled without a subscription. DeepSeek has a separate official API adapter; bounded P4 read-only and disposable-edit acceptance passed, but no general DeepSeek edit route is enabled and no retired OpenCode-backed provider route is callable.
 
 ## Security separation
 
@@ -523,7 +520,7 @@ Hades Orchestrator, Codex Desktop ana orkestratörünün yerel MCP sunucusu üze
 
 Geçiş durumu (2026-11-08 tarihli kayıt): Özgün plan kapsamındaki P2/P3/P4 işlevsel kabulleri tamamlandı. P2 recovery kanıtı ayrı süreçli Windows testlerinde gerçek üretim recovery yolunu kullanır; canlı Hades recovery çağrısı değildir. Claude P1b strict görev kabulü `task_json_parse_invalid` ile başarısız oldu ve kullanıcı kararıyla ertelendi. Son GPT-6.1-Sol incelemesi yalnız kendi 10 dosyalı snapshot’ını kapsar; sonraki yerel düzeltmeler bağımsız incelenmedi ve follow-up ertelendi. Offline classifier eval’i sabit sentetik corpus’ta benign etiketli sekiz eşleşmede bulguyu azalttı; dört risk etiketli örnek bulgusuz kaldı. Bu nedenle AST varsayılanı kapalıdır; eval kaynak teslimi yetkisi oluşturmaz. Doğal kaynak inceleme kapsamı yerel preflight’ta engellidir. Son kayıtlı tam `verify:local` koşusu beş seri aşamada başarılı oldu: 95 test dosyası, 1.256 başarılı, beş Windows koşullu atlama, sıfır başarısızlık ve 18,950 saniyelik zorunlu benchmark. Sentetik smoke ve geçici config/Vault verify geçti. P6 durum belgeleri uzlaştırıldı, fakat bağımsız inceleme beklediğinden geçiş koşulsuz kapatılmış değildir.
 
-Güncel P1b ve web kabiliyeti durumu (2026-11-21): Planın P1b ölçütü seçili model erişimi, alias/canonical kimlik eşleşmesi ve başarılı salt-okunur pilot olduğundan Gemini 3.8 Flash High/Medium/Low ile GPT-OSS 120B için kayıtlı görevler bu kapıyı karşılar. GPT-OSS görevinde `result="42"`, `exitCode=0`, bir deneme ve `gpt-oss-120b-medium` kimliği gözlendi; aynı modelin capability probe'u geçici dizin temizliği için `process_error` bildirdi ve temizlik doğrulanmış sayılmıyor. Gemini High'ın `web_research` kanıt yolu ayrı kabul edilmedi; `ACTIVE` olayını `not_observed` sınıflandıran yerel düzeltme başarılı web kanıtı değildir. Native Claude Code, abonelik olmadığı için kapsam dışıdır. Antigravity kataloğu GPT-OSS 120B için kaldırılma tarihi olarak 2026-11-30'u gösterir. Ayrıntılar [güncel geçiş kanıtındadır](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md).
+P1b ve web kabiliyeti durumu, 2026-11-21 tarihli kayıt: Planın P1b ölçütü seçili model erişimi, alias/canonical kimlik eşleşmesi ve başarılı salt-okunur pilot olduğundan Gemini 3.8 Flash High/Medium/Low ile GPT-OSS 120B için kayıtlı görevler o tarihte bu kapıyı karşıladı. GPT-OSS görevinde `result="42"`, `exitCode=0`, bir deneme ve `gpt-oss-120b-medium` kimliği gözlendi; aynı modelin capability probe'u geçici dizin temizliği için `process_error` bildirdi ve temizlik doğrulanmadı. Gemini High'ın `web_research` kanıt yolu ayrı kabul edilmedi; `ACTIVE` olayını `not_observed` sınıflandıran yerel düzeltme başarılı web kanıtı değildir. Native Claude Code, abonelik olmadığı için kapsam dışındaydı. Antigravity kataloğu GPT-OSS 120B için 2026-11-30 kaldırılma tarihi listeliyordu. Ayrıntılar [tarihsel geçiş kanıtındadır](docs/reports/CODEX_HADES_ENTEGRASYON_YENIDEN_DEGERLENDIRME_2026-11-07.md).
 
 ## Ne sunar
 
@@ -595,7 +592,7 @@ Codex Desktop Host
 └─ project MCP configuration → subagent-bridge
      ├─ MCP Frontend         → trusted host workspace injection
      ├─ Bridge Runtime       → canonical router, capability, lock, retry, cancellation
-     ├─ AntigravityAdapter   → AGY (Gemini 3.8 Flash, Claude Sonnet)
+     ├─ AntigravityAdapter   → AGY (Gemini 4 Hydrogen)
      ├─ ClaudeCodeAdapter    → native Claude Code
      ├─ CodexAdapter         → official OpenAI Codex CLI
      └─ Observability        → global redacted metrics + opt-in .hades mirror
@@ -696,7 +693,7 @@ OpenCode batch ilerleme eklentisi ve kurulum yolu emekliye ayrılmıştır; tari
 DeepSeek, OpenCode'dan bağımsız resmi API adapter'ı üzerinden çalışır. 2026-10-19 yerel stdio read-only ve disposable edit kabul pilotları `deepseek_flash` → `deepseek-flash` canonical kimliğiyle geçti. Read-only pilot 355 giriş/46 çıkış tokenı için kullanım-tabanlı 0.0001617 USD, disposable edit pilotu 0.00021 USD maliyet hesapladı (provider faturası değildir); edit `applied=false` ile döndü ve ana workspace değişmedi. Ayrıca 2026-11-03 tarihinde P4 kapsamında canlı Hades read-only ve disposable-edit kabulleri kendi sınırlı görevlerinde geçti; canlı edit kaynak workspace'e uygulanmadı. HTTP chat-completion ve model-kataloğu yanıt gövdeleri `deepseek.maxOutputBytes` ile kümülatif sınırlandırılır (en çok 8 MiB); ölçüm Fetch'in uygulamaya sunduğu byte'lar üzerindedir ve sıkıştırılmış ağ aktarım boyutu değildir. Bu sınır API `max_tokens`, süreç stdout/stderr tavanı ve normalize edilmiş nihai görev sonucu şemasından ayrıdır. Bu sonuçlar genel edit veya kaynak terfisi değildir. OpenCode production adapter'ı ve yürütme rotaları yerel koddan emekliye ayrıldı.
 
 ```text
-Gemini 3.8 Flash / Antigravity Claude Sonnet → AntigravityAdapter → AGY
+Gemini 4 Hydrogen         → AntigravityAdapter → AGY
 Codex                   → CodexAdapter → official standalone codex.exe
 Native Claude Code      → ClaudeCodeAdapter
 DeepSeek Flash          → DeepSeekApiAdapter → https://api.deepseek.com/chat/completions (deepseek-flash, read-only)
@@ -704,37 +701,21 @@ DeepSeek Flash          → DeepSeekApiAdapter → https://api.deepseek.com/chat
 
 Emekliye ayrılan OpenCode, GLM, Kimi, Qwen ve Space Bunny rotaları için yeni çağrı veya fallback yapılmaz. Tarihsel rota kayıtları aşağıda yalnız önceki kararların bağlamı için tutulur.
 
+### Güncel Codex ve Antigravity model kataloğu (2026-12-04)
+
+Codex allowlist'i `gpt-6.1-terra`, `gpt-6.2-sol` ve `gpt-6.2-astra` modellerini kabul eder. 2026-12-03 tarihli salt-okunur canlı capability probe'ları üçünü de `available` döndürdü. Yeni ve opt-in profiller `terra61_review`, `terra61_implementation`, `sol62_review`, `astra62_review`, `sol62_implementation` ve `astra62_implementation` şeklindedir; varsayılanlar değişmedi. GPT-6.2 Astra yüksek maliyetli ve açıkça seçilen bir rotadır; Sol yetersiz kaldığında veya kullanıcı istediğinde tercih edilir. Ayrıntı için [OpenAI model kataloğu](https://developers.openai.com/api/docs/models) ve [model seçim rehberine](https://developers.openai.com/api/docs/guides/model-selection) bakın.
+
+2026-12-04 tarihli yerel `agy models` kataloğu Gemini 4 Hydrogen High, Medium, Low ve XHigh modellerini listeledi. Bu dört tam CLI kimliği `gemini_4_hydrogen_*` alias'larına eşlenir ve Antigravity MCP şemasında sunulur. Aynı tarihteki salt-okunur, araçsız görevler High için `READY`, diğer üç model için `42` döndürdü. Daha geniş [Antigravity kataloğundaki](https://antigravity.google/docs/models) Neon, Carbon ve Argon bu hesabın CLI kataloğunda yer almadığı için bu checkout'ta çağrılabilir alias değildir. Antigravity Orchestrator tek model kimliği değil, planner/executor modudur.
+
+2026-12-04 tarihli Antigravity kataloğu gözleminde Gemini 3.8 Flash, Claude 4.6 ve GPT-OSS 120B için 2026-11-30 kaldırılma tarihi listelenmişti. Bu eski alias'lar normal çalıştırmalarda devre dışıdır. `web_research_fast`, `web_research` ve `file_audit` profilleri Gemini 4 Hydrogen Low/Medium kullanır. Canlı model-fit değerlendirme adayı Hydrogen Medium'a bağlıdır; geçmiş çevrimdışı ölçümlerdeki Gemini 3.8 kimlikleri tarihsel kayıt olarak kalır.
+
 ### Güncel görev profilleri
 
-Etkin profiller `config/policy.json` içinde tanımlıdır: Codex read-only/edit, Antigravity Gemini 3.8 Flash read-only ve doğrudan DeepSeek Flash read-only. OpenCode, GLM, Kimi, Qwen ve Space Bunny hedefleri v3 runtime yapılandırmasında reddedilir; eski sürüm yapılandırmalarındaki hedef ve fallback girdileri bellek içi migrasyonda çıkarılır.
+Etkin profiller `config/policy.json` içinde tanımlıdır. Antigravity'nin güncel genel profilleri `web_research_fast` (Gemini 4 Hydrogen Low), `web_research` (Gemini 4 Hydrogen Medium) ve `file_audit` (Gemini 4 Hydrogen Medium) profilleridir. Codex'in yeni Terra 6.1 ve Sol/Astra 6.2 profilleri yukarıda listelenmiştir. Gemini 3.8 Flash, Claude 4.6 ve GPT-OSS 120B alias'ları normal çalıştırmada devre dışıdır. OpenCode, GLM, Kimi, Qwen ve Space Bunny hedefleri v3 runtime yapılandırmasında reddedilir; eski sürüm yapılandırmalarındaki hedef ve fallback girdileri bellek içi migrasyonda çıkarılır.
 
 `run_task_profile` görevi sabit route ile çalıştırır; read-only profillerde fallback yoktur. Edit fallback’i yalnız policy’deki `fallbackTargets` sırası ile temiz disposable workspace, tek deneme, secret denetimi ve doğrulanmış promotion altında kullanılır.
 
-```text
-quick_read              → Codex Luna, read_only, 30, cache açık
-low_cost_analysis       → DeepSeek Flash, read_only, 25, cache açık
-deep_analysis           → Pasif eski DeepSeek Pro profili; fallback çalıştırılmaz
-low_cost_glm_highspeed  → GLM 5.2 HighSpeed, read_only, 22, cache açık
-glm_analysis            → GLM 5.2, read_only, 18, cache açık
-kimi_analysis           → Kimi K2.5 Instruct, read_only, 18, cache açık
-qwen_analysis           → Qwen3 Coder 480B, read_only, 18, cache açık
-web_research_fast       → Gemini 3.8 Flash, read_only, 25, cache açık
-web_research / file_audit → Gemini 3.8 Flash, read_only, 20, cache açık
-review                  → Codex Terra, read_only, 20, cache açık
-critical_review         → Codex Sol, read_only, 15, cache açık
-sol6_review             → GPT-6 Sol, read_only, 13, cache açık
-sol61_review            → GPT-6.1 Sol, read_only, 13, cache açık
-luna6_review            → GPT-6 Luna, read_only, 13, cache açık
-luna_implementation     → Codex Luna, edit, 12, cache kapalı, fallback yok
-implementation          → Codex Terra, edit, 10, fallback: GLM 5.2 (disabled route skipped)
-glm_implementation      → GLM 5.2, edit, 8, fallback: Codex Terra
-critical_implementation → Codex Sol, edit, 5, fallback: GLM 5.2 (disabled route skipped)
-sol6_implementation     → GPT-6 Sol, edit, 4, fallback: Codex Sol (5.6)
-sol61_implementation    → GPT-6.1 Sol, edit, 4, fallback: GPT-6 Sol → Codex Sol (5.6)
-luna6_implementation    → GPT-6 Luna, edit, 11, fallback yok
-```
-
-Profiller etkin runtime config içinde `orchestration.taskProfiles` alanındadır. Model belirtilmeyen Codex subagent çağrıları araç katmanında `gpt-6.1-sol` ile sabitlenir (`run_codex_subagent` ve global `codex` aracı); açıkça verilen model bu varsayılanı geçersiz kılar. Global salt-okunur `codexSol61` aracı GPT-6.1 Sol'u açıkça seçer; `codexSol6` GPT-6 Sol olarak kalır. Tarihsel global OpenCode araç şablonu ve kurulum script'leri kaldırılmıştır.
+Yeni ve isteğe bağlı Codex task-profile adları `terra61_review`, `terra61_implementation`, `sol62_review`, `astra62_review`, `sol62_implementation` ve `astra62_implementation` şeklindedir. Model belirtilmeyen Codex subagent çağrıları araç katmanında `gpt-6.1-sol` ile sabitlenir (`run_codex_subagent` ve global `codex` aracı); açıkça verilen model bu varsayılanı geçersiz kılar. Global salt-okunur `codexSol61` aracı GPT-6.1 Sol'u açıkça seçer; `codexSol6` GPT-6 Sol olarak kalır. Task-profile kimlikleri ve hedefleri için kanonik kaynak `config/policy.json` dosyasıdır. Tarihsel global OpenCode araç şablonu ve kurulum script'leri kaldırılmıştır.
 
 OpenCode kullanıcı-geneli MCP kayıt yönergesi emekliye ayrılmıştır. Hades MCP, Codex Desktop proje yapılandırması üzerinden kaydedilir.
 
@@ -747,7 +728,7 @@ Backup `~/.config/subagent-bridge/backups/` altında oluşturulur; rollback içi
 
 ### Doğrulanmış sağlayıcı matrisi
 
-Antigravity Gemini 3.8 Flash ve Codex rotaları geçmişte doğrulanmıştır. DeepSeek Flash resmi API adapter'ında yerel stdio pilotlarını geçti; 2026-11-03 P4 canlı Hades read-only ve disposable-edit kabulleri de kendi sınırlı görevlerinde geçti. Canlı edit kaynak workspace'e terfi etmedi ve bu sonuçlar güncel Desktop Hades kaynak revision'ını veya genel edit yeteneğini kanıtlamaz. Gemini Pro ve Gemini 3.7 Flash 2026-10-14 canlı probe'larında erişilemez döndü ve normal çalıştırmadan devre dışı bırakıldı. GPT-6 Luna, GPT-6 Sol ve GPT-6 Astra doğrulanmış Codex kimlikleridir; Luna/Sol rollerinde GPT-6 sürümleri tercih edilir. Codex Luna hızlı uygulayıcı, Terra dengeli editör, Sol zor hata ayıklama ve denetim modelidir. Claude Code etkin abonelik gerektirir ve native Claude kabul fazı kapalıdır.
+Güncel Antigravity run allowlist'i Gemini 4 Hydrogen High, Medium, Low ve XHigh modellerini içerir. Codex allowlist'i GPT-6.1 Terra, GPT-6.2 Sol ve GPT-6.2 Astra'yı da kabul eder; yeni profiller ve seçim rehberi yukarıdaki güncel model kataloğundadır. Gemini 3.8, Claude 4.6 ve GPT-OSS 120B için önceki kabul kayıtları tarihsel niteliktedir; bu alias'lar normal çalıştırmalarda devre dışıdır. Gemini Pro ve Gemini 3.7 Flash 2026-10-14 canlı probunda erişilemez döndü ve devre dışı bırakıldı. DeepSeek Flash resmi API adapter'ında yerel stdio pilotlarını geçti; 2026-11-03 P4 canlı Hades read-only ve disposable-edit kabulleri de kendi sınırlı görevlerinde geçti. Canlı edit kaynak workspace'e terfi etmedi ve bu sonuçlar genel edit yeteneğini kanıtlamaz. Claude Code etkin abonelik gerektirir ve native Claude kabul fazı kapalıdır.
 
 DeepSeek kaynak incelemesinde `complete_to_api`, kapsamlı kaynak paketini içeren isteğe başarılı HTTP yanıtı alındığını kaydeder. Bulguların orkestratör değerlendirmesine girebilmesi için kaynak referanslarını da host doğrular.
 
@@ -756,16 +737,13 @@ DeepSeek kaynak incelemesinde `complete_to_api`, kapsamlı kaynak paketini içer
 Kanonik executable `%LOCALAPPDATA%\agy\bin\agy.exe` olup PATH üzerinden `agy` çağrılır.
 
 ```text
-gemini_flash      → gemini-3.8-flash-high
-gemini_flash_3_8  → gemini-3.8-flash-high
-gemini_flash_3_8_medium → gemini-3.8-flash-medium
-gemini_flash_3_8_low → gemini-3.8-flash-low
-claude_sonnet     → claude-sonnet-4-6
-claude_opus       → claude-opus-4-6-thinking
-gpt_oss_120b      → gpt-oss-120b-medium
+gemini_4_hydrogen_high   → gemini-4-hydrogen-high
+gemini_4_hydrogen_medium → gemini-4-hydrogen-medium
+gemini_4_hydrogen_low    → gemini-4-hydrogen-low
+gemini_4_hydrogen_xhigh  → gemini-4-hydrogen-xhigh
 ```
 
-Bu alias'lar `run_antigravity_subagent` için açık model seçimleridir; task-profile varsayılanlarını değiştirmez. Kurulu Antigravity CLI kataloğu 2026-11-19 tarihinde Gemini 3.8 Flash High, Medium ve Low, Claude Sonnet 4.6, Claude Opus 4.6 ve GPT-OSS 120B modellerini listeledi. 19 Kasım 2026'da yeniden yükleme sonrasında canlı Hades şeması `gemini_flash_3_8_low` alias'ını sundu. Ardından sınırlı salt-okunur görev `gemini-3.8-flash-low` modeline çözümlendi ve beklenen yapılandırılmış sonucu tek denemede döndürdü. Gemini High için canlı web kanıtı kabulü açık. `ACTIVE` web-tool izi `not_observed` olarak sınıflandırılır; kaynak kanıtı yalnız tamamlanmış ve çıktılı `DONE` olayıyla bağlanır. Bu yerel iz düzeltmesi canlı kabulü geçirmez. Önceki sınırlı çağrılar Claude Sonnet 4.6, Claude Opus 4.6 ve GPT-OSS 120B için birer kez başarılı oldu; Gemini 3.8 Flash Medium önceki bir denemede `rate_limited` döndürmüştü. 20 Kasım 2026'da web niyeti sınıflandırma hatası düzeltildikten sonra sınırlı canlı salt-okunur görevi tek denemede geçti. Google'ın [model kataloğu](https://antigravity.google/docs/models), Claude 4.6 ve GPT-OSS 120B için kaldırılma tarihi olarak 2026-11-18'i listeler; yerel CLI kataloğu ise 2026-11-19'da bu modelleri göstermeye devam etti. Bu fark güncel durum gözlemidir; modellere güvenmeden önce hesap erişimini kontrol edin. Gemini 4 Carbon, Argon ve Hydrogen kurulu CLI kataloğunda kullanılamıyordu ve run alias'ı olarak kabul edilmez.
+Bu dört alias `run_antigravity_subagent` için açık model seçimleridir; task-profile varsayılanlarını değiştirmez. 2026-12-04 tarihinde yerel `agy models` kataloğu ve canlı Hades şeması bu Gemini 4 Hydrogen modellerini sundu. Aynı tarihteki sınırlı araçsız görevler istenen model kimliklerine çözümlendi ve beklenen sonuçları döndürdü. Daha geniş [Antigravity kataloğundaki](https://antigravity.google/docs/models) Neon, Carbon ve Argon bu hesabın CLI kataloğunda bulunmadığından bu checkout'ta çağrılabilir alias değildir. Antigravity Orchestrator model alias'ı değil, planner/executor modudur. Gemini 3.8 Flash, Claude 4.6 ve GPT-OSS 120B için eski görev ve katalog gözlemleri tarihsel kayıttır; bu alias'lar normal çalıştırmalarda devre dışıdır. Gemini High web kanıtı kabulü ayrı bir yetenek kapısıdır ve araçsız görev başarısından çıkarılamaz.
 
 `gemini_pro` ve `gemini_flash_3_7` normal çalıştırma çağrılarında devre dışıdır. Erişim probe'larında unavailable döndüklerinden etkin run araçlarından ve task-profile fallback'lerinden çıkarılmışlardır. Gelecekteki erişim kontrolü için açıkça çağrılan `check_antigravity_subagent` probe şeması bu iki alias'ı kabul etmeye devam eder; probe edilebilir olmaları çalıştırılabilir oldukları anlamına gelmez.
 
@@ -824,7 +802,7 @@ Shared core yalnız confirmed production bug, yeni provider, security vulnerabil
 
 ## Model rolleri
 
-Codex kapsamı ve mimariyi belirler, kodu ve testleri yürütür, sonuçları doğrular. Web araştırmasında etkin Antigravity rotası Gemini 3.8 Flash'tır; Gemini Pro ve Gemini 3.7 Flash erişim probu unavailable verdiğinden devre dışıdır. İkinci görüş için ayrıca yetkilendirilmiş etkin bir Codex modeli kullanılır. Claude Sonnet 4.6 P1b kabulü başarısız ve ertelenmiştir; doğrulanmış destek veya reviewer kabulü değildir. DeepSeek bağımsız resmi API adaptörünü kullanır; P4 canlı kabulleri kendi sınırlı görevlerine aittir. Emekliye ayrılan OpenCode rotaları kullanılamaz.
+Codex kapsamı ve mimariyi belirler, kodu ve testleri yürütür, sonuçları doğrular. Güncel Antigravity run alias'ları Gemini 4 Hydrogen High/Medium/Low/XHigh'tır. `web_research_fast`, `web_research` ve `file_audit` profilleri Hydrogen Low/Medium kullanır; araçsız görev başarısı canlı web kanıtı kabulü değildir. Gemini Pro ve Gemini 3.7 Flash erişim probu unavailable verdiğinden devre dışıdır. Gemini 3.8 Flash, Claude 4.6 ve GPT-OSS 120B kabul kayıtları tarihsel, alias'ları normal çalıştırmada devre dışıdır. İkinci görüş için ayrıca yetkilendirilmiş etkin bir Codex modeli kullanılır. Native Claude Code abonelik olmadığı için kapalıdır. DeepSeek bağımsız resmi API adaptörünü kullanır; P4 canlı kabulleri kendi sınırlı görevlerine aittir. Emekliye ayrılan OpenCode rotaları kullanılamaz.
 
 ## Güvenlik ayrımı
 

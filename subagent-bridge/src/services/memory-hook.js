@@ -1,6 +1,7 @@
 import { loadConfiguration } from "../config.js";
 import { searchPersistentMemory } from "../memory.js";
 import { memoryProfileCeilings, resolveMemoryConsumptionProfile } from "./memory-profile.js";
+import { resolveMemoryHookScope } from "./memory-scope.js";
 
 export const memoryHookMaxResults = memoryProfileCeilings.maxResults;
 export const memoryHookMaxContextChars = memoryProfileCeilings.maxContextChars;
@@ -30,15 +31,16 @@ export function buildMemoryHookContext({ configuration, query, search = searchPe
   return "";
 }
 
-export function createMemoryHook({ configurationLoader = loadConfiguration, search = searchPersistentMemory, userPreference } = {}) {
+export function createMemoryHook({ configurationLoader = loadConfiguration, search = searchPersistentMemory, userPreference, trustedWorkspace = process.env.SUBAGENT_BRIDGE_TRUSTED_WORKSPACE } = {}) {
   return async function memoryHook(input = {}) {
     try {
       const configuration = configurationLoader();
       const query = typeof input?.query === "string" ? input.query : "";
       const profile = resolveMemoryConsumptionProfile({ configuration, userPreference });
       if (!profile.autoRetrieval) return "";
+      const scopedConfiguration = resolveMemoryHookScope(configuration, trustedWorkspace, input.workingDirectory);
       return buildMemoryHookContext({
-        configuration,
+        configuration: scopedConfiguration,
         query,
         search,
         maxResults: profile.maxResults,

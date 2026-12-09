@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   builtinMemoryConsumptionProfiles,
   memoryConsumptionProfileNames,
@@ -9,6 +11,37 @@ import {
 } from "../subagent-bridge/src/services/memory-profile.js";
 import { createMemoryHook, memoryHookMaxContextChars, memoryHookMaxResults } from "../subagent-bridge/src/services/memory-hook.js";
 import { validateConfiguration } from "../subagent-bridge/src/config.js";
+import { memoryScopeHash } from "../subagent-bridge/src/services/memory-scope.js";
+
+function createHookConfiguration() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "memory-profile-scope-"));
+  const workspace = path.join(root, "workspace");
+  const state = path.join(root, "state");
+  fs.mkdirSync(workspace);
+  const configuration = {
+    allowedRoots: [root],
+    statePaths: { state, logs: path.join(state, "logs") },
+    memory: {
+      enabled: true,
+      vaultRootPath: path.join(root, "legacy-vault"),
+      scopeStorageRootPath: path.join(state, "memory-scopes"),
+      shared: { enabled: false, allowedWorkspaceHashes: [] },
+      hookWorkspaceHashes: [memoryScopeHash(workspace)],
+      legacyWorkspaceHash: null,
+      allowedWriteFolders: ["00_Inbox"],
+      ignoredDirectories: [],
+      maxIndexedFiles: 20,
+      maxSearchResults: 5,
+      maxSearchFileBytes: 131072,
+      maxExcerptCharacters: 300,
+      maxReadBytes: 262144,
+      maxWriteBytes: 65536,
+      auditMaxBytes: 1048576,
+      reviewDefaults: { sourceStalenessDays: 365, maxDuplicateGroups: 20, maxReadBytesPerFile: 32768 }
+    }
+  };
+  return { root, workspace, configuration };
+}
 
 function withoutEnvironmentProfile(callback) {
   const previous = process.env.SUBAGENT_MEMORY_PROFILE;
@@ -103,6 +136,7 @@ test("PROF-03: geçersiz profil ve güvenlik alanı geçersiz kılma fail-closed
 });
 
 test("PROF-04: profil tavanı aşamaz ve retrieval güvenlik invariantları değişmez", async () => {
+  const fixture = createHookConfiguration();
   const limited = resolveMemoryConsumptionProfile({
     configuration: { memory: { consumptionProfiles: { normal: { maxResults: 100, maxContextChars: 99999 } } } }
   });
@@ -114,8 +148,8 @@ test("PROF-04: profil tavanı aşamaz ve retrieval güvenlik invariantları değ
     return { matches: [] };
   };
   for (const profileName of ["normal", "economic", "manual"]) {
-    const hook = createMemoryHook({ configurationLoader: () => ({ memory: {} }), search, userPreference: profileName });
-    await hook({ query: "ikinci beyin" });
+    const hook = createMemoryHook({ configurationLoader: () => fixture.configuration, trustedWorkspace: fixture.workspace, search, userPreference: profileName });
+    await hook({ query: "ikinci beyin", workingDirectory: fixture.workspace });
   }
   assert.equal(calls.length, 2);
   for (const request of calls) {
@@ -124,22 +158,25 @@ test("PROF-04: profil tavanı aşamaz ve retrieval güvenlik invariantları değ
     assert.ok(request.limit <= 5);
   }
   assert.deepEqual(calls.map((request) => request.limit), [5, 2]);
+  fs.rmSync(fixture.root, { recursive: true, force: true });
 });
 
 test("PROF-05: hook manuel profilde boş döner ve aramayı çağırmaz", async () => {
+  const fixture = createHookConfiguration();
   const calls = [];
   const search = (configuration, request) => {
     calls.push(request);
     return { matches: [{ relativePath: "01_Projects/not.md", excerpt: "içerik" }] };
   };
-  const manualHook = createMemoryHook({ configurationLoader: () => ({ memory: {} }), search, userPreference: "manual" });
-  assert.equal(await manualHook({ query: "ikinci beyin" }), "");
+  const manualHook = createMemoryHook({ configurationLoader: () => fixture.configuration, trustedWorkspace: fixture.workspace, search, userPreference: "manual" });
+  assert.equal(await manualHook({ query: "ikinci beyin", workingDirectory: fixture.workspace }), "");
   assert.equal(calls.length, 0);
-  const economicHook = createMemoryHook({ configurationLoader: () => ({ memory: {} }), search, userPreference: "economic" });
-  const context = await economicHook({ query: "ikinci beyin" });
+  const economicHook = createMemoryHook({ configurationLoader: () => fixture.configuration, trustedWorkspace: fixture.workspace, search, userPreference: "economic" });
+  const context = await economicHook({ query: "ikinci beyin", workingDirectory: fixture.workspace });
   assert.ok(context.length > 0);
   assert.ok(context.length <= 600);
   assert.deepEqual(calls.map((request) => request.limit), [2]);
+  fs.rmSync(fixture.root, { recursive: true, force: true });
 });
 
 test("PROF-06: manual profil override ile otomatik retrieval açamaz", () => {

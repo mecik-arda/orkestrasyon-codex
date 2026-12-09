@@ -74,8 +74,8 @@ test("Vault kökü boş DeepSeek deny listesinde bile zorunlu olarak reddedilir"
   policy.memory.vaultRoot = vaultRoot;
   fs.writeFileSync(configurationPath, JSON.stringify(policy), "utf8");
   const configuration = loadConfiguration({ configurationPath });
-  assert.deepEqual(configuration.deepseek.deniedRootPaths, [vaultRoot]);
-  assert.deepEqual(configuration.workspacePolicy.antigravityDeniedRootPaths, [vaultRoot]);
+  assert.deepEqual(configuration.deepseek.deniedRootPaths, [vaultRoot, configuration.memory.scopeStorageRootPath]);
+  assert.deepEqual(configuration.workspacePolicy.antigravityDeniedRootPaths, [vaultRoot, configuration.memory.scopeStorageRootPath]);
   assert.equal(configuration.parallelBatch.maxOutputBytesPerTask, 8388608);
   assert.throws(
     () => validateWorkspace(vaultRoot, configuration.allowedRoots, configuration.deepseek.deniedRootPaths),

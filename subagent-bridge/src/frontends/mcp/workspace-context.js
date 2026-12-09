@@ -12,6 +12,7 @@ function collectDeniedRoots(configuration) {
     }
   }
   if (configuration.memory?.vaultRootPath) roots.add(configuration.memory.vaultRootPath);
+  if (configuration.memory?.scopeStorageRootPath) roots.add(configuration.memory.scopeStorageRootPath);
   return [...roots];
 }
 

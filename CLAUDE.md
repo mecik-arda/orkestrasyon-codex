@@ -30,6 +30,5 @@ Bu projede ana orkestratör, Hades Orchestrator MCP sunucusuna bağlı Codex mas
 
 ## M2 Hook Geri Bildirimi
 
-- Hook sonucu yalnızca gerçek bağlam enjeksiyonu yapılmış tek bir session için geçerlidir; proje veya görev tamamlanmasını hook sonucu olarak yorumlama.
-- Gerçek session ID ve `memory_hook_session` kaydı yoksa `hook:feedback` çalıştırma; retroaktif ID, süre, uygunluk veya sentetik session üretme.
-- Geçerli akış `hook:classify -- eligible_real_user` ve ardından `hook:feedback -- <outcome> --session-id=<session-id>` biçimindedir.
+- M2 session disposition ve outcome etiketleme pilotu devre dışıdır. Kullanıcı açıkça yeniden başlatmadıkça `hook:classify`, `hook:feedback` veya tarihsel atıf komutu çalıştırma.
+- M2 outcome etiketleri kalıcı proje hafızası değildir; Vault okuma/yazma yetkisi ana orkestratörde kalır.

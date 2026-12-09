@@ -1,5 +1,7 @@
 # M2 Memory Hook Etiketleme Skill Seti Planı
 
+Durum notu (2026-12-09): M2 session etiketleme pilotu emekliye ayrıldı. Beş M2 skill'i proje ve bulunan global kurulumlardan kaldırıldı; proje ve kişisel bridge skill allowlist'leri temizlendi. Aktif runtime'daki M2 hook kayıtları ayrıca silindi; gerçek Vault notları ve ilgisiz metrikler korundu. Bu dosya tarihsel tasarım kaydıdır, güncel çalışma talimatı değildir.
+
 Durum notu (2026-09-28): Kullanıcı onayıyla beş skill, proje bridge allowlist'i, aktif yerel bridge allowlist'i ve README envanteri uygulandı; `.claude` ve dört global skill kopyası eşitlendi. `npm test` (722 test), `npm run verify`, `npm run verify:ci`, `npm run skills:check-global -- --strict` ve beş skill için doğrudan bridge yükleme kontrolü geçti. GPT-6 Sol uygulama denetiminde kritik/yüksek/orta bulgu çıkmadı; düşük önem düzeyindeki plan durum notu güncellendi.
 
 Ek netleştirme (2026-09-28): Gerçek session ID host bağlamında görünmüyorsa ama kullanıcı tarafından açıkça verilmişse, ana orkestratörün aktif metrik kaynağında normalize edilmiş ID hash'i ve istemciyle salt-okunur eşleşme yapılabilir. Toplu `decisionReady` ve cohort registry durumu, bu session-specific kanıtla karıştırılmamalıdır. Ham session ID/hash yanıta veya loga yazılmaz.

@@ -106,7 +106,7 @@ function notifyContextInjected(onContextInjected, payload) {
   });
 }
 
-export async function runMemoryHookClient({ client = "generic", input = process.stdin, output = process.stdout, hook, onContextInjected, requestedCohort, registryPath, now = () => performance.now() } = {}) {
+export async function runMemoryHookClient({ client = "generic", input = process.stdin, output = process.stdout, hook, trustedWorkspace = process.env.SUBAGENT_BRIDGE_TRUSTED_WORKSPACE, onContextInjected, requestedCohort, registryPath, now = () => performance.now() } = {}) {
   if (!memoryHookClientNames.includes(client)) return { delivered: false };
   try {
     const rawInput = await readStreamLimited(input);
@@ -114,9 +114,9 @@ export async function runMemoryHookClient({ client = "generic", input = process.
     const sessionId = parseSessionIdFromHookInput(rawInput);
     const workingDirectory = parseWorkingDirectoryFromHookInput(rawInput);
     if (!query) return { delivered: false };
-    const runHook = hook || createMemoryHook();
+    const runHook = hook || createMemoryHook({ trustedWorkspace });
     const startedAt = now();
-    const context = await runHook({ query });
+    const context = await runHook({ query, workingDirectory });
     const durationMs = Math.max(0, Math.round(now() - startedAt));
     const formatted = formatMemoryHookClientOutput(client, typeof context === "string" ? context : "");
     if (!formatted) return { delivered: false };

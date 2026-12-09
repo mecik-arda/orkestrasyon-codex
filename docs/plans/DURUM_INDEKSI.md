@@ -1,4 +1,8 @@
 # Plan Dizin ve Durum İndeksi (2026-09-28)
+2026-12-09 Manuel hafıza follow-up'ı: Codex'te retrieval ve yazım kullanıcı isteğine bağlandı; global hafıza hook'u kaldırıldı, hook hash allowlist'i boş kaldı. 794 M2 hook kaydı temizlendi; Vault notları ve diğer metrikler korundu. Beş M2 skill'i proje ve kişisel bridge allowlist'lerinden kaldırıldı. Güncel akış [uygulama planında](yapilanlar/HADES_VIDEO_ONERILERINDEN_MIMARI_CALISMA_PLANI_2026-12-08.md), tarihsel M2 skill seti ise [emeklilik durum notunda](yapilanlar/M2_MEMORY_HOOK_ETIKETLEME_SKILL_SETI_PLANI_2026-09-28.md) izleniyor.
+
+2026-12-09 Hades kod ve hafıza mimarisi: plan delegasyon protokolü ile proje-hash hafıza, fail-closed shared/legacy izinleri ve hook workspace doğrulaması için checkout'a uygulandı. İlk B1-B5 aşamasında runtime config, policy, kişisel Vault ve Hades süreci değiştirilmedi; shared kapalı ve allowlist'ler boş kaldı. Sonraki manuel hafıza follow-up'ı policy skill allowlist'ini güncelledi. B1-B5 kod, test, dokümantasyon ve doğrulama durumu [uygulama planında](yapilanlar/HADES_VIDEO_ONERILERINDEN_MIMARI_CALISMA_PLANI_2026-12-08.md) izleniyor.
+
 2026-11-28 Hades Codex workspace tanılama: yerel policy checker checkout'un trusted workspace kabulini doğrular; Codex başlangıç `required` tercihi mevcut Boolean değerini korur ve yalnız açık `--optional-hades` / `--require-hades` seçenekleriyle değişir. Workspace policy reddi kararlı hata sınıfı üretir; sunucu runtime dizinlerini kabul kontrolünden sonra oluşturur. İlk yerel checkout denetimi `accepted` verdi; güncel GitHub `main` tabanlı taşınabilir config şablonunda `cwd` alanı eksik olduğundan checkout `needs_update` durumunda ve policy kabulü bekliyor. Hedefli suite'ler 23/23; tam `npm test` 1.268 geçti, 5 Windows koşullu atlandı, 0 başarısız; verify ve verify:ci geçti. Kaynak davranışı ve kanıt sınırları [Hades Codex yerel kabul raporundadır](../reports/HADES_CODEX_YEREL_KABUL_VE_TANILAMA_2026-11-28.md); bu kayıt canlı Desktop runtime attestation'ı değildir.
 
 
@@ -376,7 +380,7 @@ Bu belge, `docs/plans` klasör yapısının sınıflandırma indeksidir. Klasör
 - Plan envanteri (2026-09-22 tarihli snapshot): yapilanlar 14, yarim-kalanlar 4, yapilmayanlar 0 plan. Açık fazlar: V2 Faz 4 veri kapısı (Faz 5-7 kapalı), V3 M2 canlı pilotu (0 etiketli oturum), Antigravity hook (dış-bağımlı), V3 O5/O7-O10 (ölçüm kapılı), Context Aşama 2-5 (gerçek iş bekler) ve MCP attestation v2 (tasarım; uygulama başlamadı).
 - DersMerkezi hata düzeltmeleri uygulandı ve raporlandı (`docs/reports/DERSMERKEZI_OTURUMU_SUBAGENT_HATA_ANALIZI_2026-09-22.md`, Sol APPROVED); niyet deseninin kaçırabileceği web ifadeleri residual risk olarak kayıtlıdır.
 
-## yapilanlar (17 tamamlanmış içerik: 13 plan, 4 araştırma çıktısı)
+## yapilanlar (18 tamamlanmış içerik: 14 plan, 4 araştırma çıktısı)
 
 - `yapilanlar/DEEPSEEK_EDIT_PILOT_VE_MIRROR_KARARLILIK_PLANI.md` — disposable workspace, kontrollü promotion ve RUNS-10 mirror; canlı kabul alındı.
 - `yapilanlar/PLAN_ANTIGRAVITY_GEMINI_DAYANIKLILIK_2026-09-10.md` — hata sınıflandırması, retry/circuit breaker, capability probe, execution_metric_v2; WP3/WP4 Sol onayı.
@@ -390,12 +394,19 @@ Bu belge, `docs/plans` klasör yapısının sınıflandırma indeksidir. Klasör
 - `yapilanlar/MCP_KURAL_DOGRULAMA_PLANI_2026-09-20.md` — v1 salt-okunur MCP resource'u, negatif güvenlik testleri ve smoke doğrulaması uygulandı.
 - `yapilanlar/HADES_HAFIZA_YAZMA_SKILLI_PLANI_2026-09-20.md` — açık kullanıcı niyeti, tek yeni-not zinciri, var olan not güncelleme dalı ve sonuç kapıları uygulandı; Sol kapanışı APPROVED_WITH_RISKS.
 - `yapilanlar/HADES_HAFIZA_KALAN_RISKLER_PLANI_2026-09-20.md` — W1-W6 (idempotent audit kanıtı, PII/injection/yol kapıları, kapsam görünürlüğü, global skill aracı, dokümantasyon) uygulandı; Sol plan ve kapanış denetimleri 2026-09-20'de APPROVED_WITH_RISKS ile tamamlandı, açık madde yok.
-- `yapilanlar/M2_MEMORY_HOOK_ETIKETLEME_SKILL_SETI_PLANI_2026-09-28.md` — Beş M2 skill'i, bridge allowlist'i ve global senkron uygulandı; Sol denetiminde kritik/yüksek/orta bulgu çıkmadı. Oturum-ID fallback'i, kaynak URL doğrulaması, M2 outcome sınırları ve yeniden kullanılabilir cohort davranışları netleştirildi.
+- `yapilanlar/M2_MEMORY_HOOK_ETIKETLEME_SKILL_SETI_PLANI_2026-09-28.md` — Beş M2 skill'i başlangıçta uygulandı; 2026-12-09'da pilot emekliye ayrıldı, skill'ler ve allowlist girdileri kaldırıldı. Ayrıntı dosyanın güncel durum notunda.
+- `yapilanlar/HADES_VIDEO_ONERILERINDEN_MIMARI_CALISMA_PLANI_2026-12-08.md` — Delegasyon protokolü ve ölçüm eşiği, workspace-hash proje memory scope'ları, kapalı shared varsayılanı, exact hook workspace allowlist'i ve salt-okunur legacy import uygulandı; repo doğrulama kapıları bu planın durum notunda tutulur.
 - `yapilanlar/KALICI_HAFIZA_PIYASA_ARASTIRMASI_2026-08-21.md` — tamamlanmış piyasa araştırması ve karşılaştırma çıktısı.
 - `yapilanlar/deep-research-report.md`, `yapilanlar/deep-research-report-v2.md`, `yapilanlar/deep-research-report-v3.md` — tamamlanmış araştırma raporunun tarihli revizyonları.
 - Deep-research rapor zincirinde v3 en güncel tamamlanmış revizyondur; v1 ve v2 tarihsel sürümler olarak korunur.
 
-## videolar (9 tamamlanmış video/transcript çıktısı)
+## videolar (14 tamamlanmış video/transcript çıktısı)
+
+- `videolar/gemini-antigravity-ajan-ekibi-2026-12-08.md` — Antigravity ajan ekibi, paralel swarm, tekrar kullanılan görev brief'i ve multimodal iddialarını Hades'in mevcut profile/batch/capability kapılarıyla karşılaştıran transcript-only mimari değerlendirmesi.
+- `videolar/ikinci-beyin-claude-obsidian-2026-12-08.md` — Claude + Obsidian ikinci beyin, seçmeli retrieval, kullanıcı tercihleri ve kalıcı hafıza yazımını Hades'in staged draft, açık promotion ve M2 oturum kurallarıyla karşılaştıran transcript-only değerlendirme.
+- `videolar/claude-code-surekli-sunucu-2026-12-08.md` — Sürekli VPS/uzak oturum iddialarını Hades host yaşam döngüsü, MCP görev sözleşmesi, izolasyon, maliyet ve kurtarma sınırlarıyla karşılaştıran transcript-only değerlendirme.
+- `videolar/fable-5-2-model-kullanimi-2026-12-08.md` — Yüksek maliyetli planlayıcı, ucuz worker, kısa prompt ve kota iddialarını Hades'in task profile, strict kabul, batch ve maliyet kapılarıyla karşılaştıran transcript-only değerlendirme.
+- `videolar/tek-ajandan-yapay-zeka-ekibine-6-seviye-2026-12-08.md` — Altı seviyeli ajan orkestrasyonu ve rol ayrımı iddialarını Hades'in mevcut task profile, DAG batch, kaynak sahipliği, onay ve hafıza akışlarıyla karşılaştıran transcript-only değerlendirme.
 
 - `videolar/contexti_senin_yerine_kuran_yapay_zeka_2026-10-11.md` — context, hazır görev şablonları, açıklayıcı sorular, plan/preview, iterasyon ve ölçülebilir geri bildirim ilkelerini Hades mimarisiyle eşleştiren sponsorlu video/transcript analizi; teknik sınırlar ve kanıt dışı ürün iddiaları ayrılmıştır.
 - `videolar/bu_5_satirlik_prompt_ve_ajan_talimatlari_2026-10-01.md` — kısa, hedef odaklı promptlar ve şişmiş `AGENTS.md`/skill talimatlarının olası etkileri; OpenAI/Anthropic rehberleri ve ETH Zürich/LogicStar araştırmasıyla nüanslı karşılaştırma.
@@ -403,6 +414,7 @@ Bu belge, `docs/plans` klasör yapısının sınıflandırma indeksidir. Klasör
 - `videolar/avenox_videosu.md`, `videolar/avenox_jev_videosu.md`, `videolar/forn_videosu.md`, `videolar/forn_ilk_proje_videosu.md`, `videolar/forn_jev_beyin_videosu.md`, `videolar/selma_kocabiyik_ajan_videosu.md` — tamamlanmış video/transcript analiz raporları; öneriler yerel olarak değerlendirildi.
 
 ## yarim-kalanlar (11 içerik, açık maddeler var)
+
 
 - `yarim-kalanlar/ORKESTRASYON_GELISTIRME_PLANI_V2.md` — rol politikası ve Faz 4 altyapısı tamam; açık maddeler ve kapılar:
   - Faz 4: 30 (tercihen 30-50) uygun ve etiketli gerçek kullanıcı edit sonucu (mevcut: 4 kayıt; 2 accepted, 2 minor_fix); oran yüzde 10 ve üzeri ve kullanıcı doğrulaması Faz 5 kapısını açar.

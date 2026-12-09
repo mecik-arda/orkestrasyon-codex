@@ -127,6 +127,13 @@ const configurationSchema = z.object({
   memory: z.object({
     enabled: z.boolean(),
     vaultRoot: z.string().min(1),
+    scopeStorageRoot: z.string().min(1).refine((value) => path.isAbsolute(value), "memory scope storage root must be absolute").optional(),
+    shared: z.object({
+      enabled: z.boolean().default(false),
+      allowedWorkspaceHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/u)).max(256).default([])
+    }).strict().default({ enabled: false, allowedWorkspaceHashes: [] }),
+    legacyWorkspaceHash: z.string().regex(/^[a-f0-9]{64}$/u).nullable().default(null),
+    hookWorkspaceHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/u)).max(256).default([]),
     allowedWriteFolders: z.array(z.string().min(1)),
     ignoredDirectories: z.array(z.string().min(1)),
     maxIndexedFiles: z.number().int().positive(),
@@ -278,9 +285,22 @@ export function loadConfiguration(options = {}) {
     throw new Error(`Invalid configuration: ${issues}`);
   }
   const configuration = validation.data;
+  const statePaths = options.statePaths || createDefaultStatePaths();
   const vaultRootPath = resolvePackagePath(configuration.memory.vaultRoot);
+  const scopeStorageRootPath = configuration.memory.scopeStorageRoot
+    ? path.resolve(configuration.memory.scopeStorageRoot)
+    : path.join(statePaths.state, "memory-scopes");
+  const normalizedStateRoot = normalizeForComparison(resolveForComparison(statePaths.state));
+  const normalizedScopeRoot = normalizeForComparison(resolveForComparison(scopeStorageRootPath));
+  if (!normalizedScopeRoot.startsWith(`${normalizedStateRoot}${path.sep.toLocaleLowerCase("en-US")}`)) {
+    throw new Error("memory scope storage root must be inside the personal state directory");
+  }
+  const normalizedLegacyRoot = normalizeForComparison(resolveForComparison(vaultRootPath));
+  if (normalizedScopeRoot === normalizedLegacyRoot || normalizedScopeRoot.startsWith(`${normalizedLegacyRoot}${path.sep.toLocaleLowerCase("en-US")}`) || normalizedLegacyRoot.startsWith(`${normalizedScopeRoot}${path.sep.toLocaleLowerCase("en-US")}`)) {
+    throw new Error("legacy Vault and scoped memory storage must remain separate");
+  }
   const resolveDeniedRootPaths = (deniedRoots) => [...new Map(
-    [...deniedRoots.map(resolvePackagePath), vaultRootPath]
+    [...deniedRoots.map(resolvePackagePath), vaultRootPath, scopeStorageRootPath]
       .map((rootPath) => [normalizeForComparison(resolveForComparison(rootPath)), rootPath])
   ).values()];
   const deepseekDeniedRootPaths = resolveDeniedRootPaths(configuration.deepseek.deniedRoots);
@@ -294,7 +314,7 @@ export function loadConfiguration(options = {}) {
       active: currentConfigurationVersion,
       migrated: migration.migrated
     },
-    statePaths: options.statePaths || createDefaultStatePaths(),
+    statePaths,
     deepseek: {
       ...configuration.deepseek,
       apiBaseUrl: configuration.deepseek.apiBaseUrl || "https://api.deepseek.com",
@@ -312,6 +332,7 @@ export function loadConfiguration(options = {}) {
     memory: {
       ...configuration.memory,
       vaultRootPath,
+      scopeStorageRootPath,
       auditMaxBytes: configuration.memory.auditMaxBytes ?? 5242880,
       reviewDefaults: {
         sourceStalenessDays: configuration.memory.reviewDefaults?.sourceStalenessDays ?? 365,

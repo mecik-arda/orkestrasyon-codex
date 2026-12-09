@@ -60,18 +60,30 @@ function expectedGlobalTarget(client) {
   return null;
 }
 
+function trustedWorkspaceArgument() {
+  if (!explicitProjectRoot) return null;
+  return `--trusted-workspace=${fs.realpathSync.native(explicitProjectRoot)}`;
+}
+
 function codexCommand(projectCohort) {
-  if (process.platform === "win32") {
-    const cohortSuffix = projectCohort === undefined ? "" : ` --cohort=${projectCohort}`;
-    return `${quoteWindows(process.execPath)} ${quoteWindows(clientScriptPath)} --client=codex${cohortSuffix}`;
-  }
-  const cohortSuffix = projectCohort === undefined ? "" : ` --cohort=${projectCohort}`;
-  return `${quotePosix(process.execPath)} ${quotePosix(clientScriptPath)} --client=codex${cohortSuffix}`;
+  const argumentsList = ["--client=codex"];
+  if (projectCohort !== undefined) argumentsList.push(`--cohort=${projectCohort}`);
+  const trustedWorkspace = trustedWorkspaceArgument();
+  if (trustedWorkspace) argumentsList.push(trustedWorkspace);
+  return process.platform === "win32"
+    ? [quoteWindows(process.execPath), quoteWindows(clientScriptPath), ...argumentsList.map(quoteWindows)].join(" ")
+    : [quotePosix(process.execPath), quotePosix(clientScriptPath), ...argumentsList.map(quotePosix)].join(" ");
 }
 
 function codexHookHandler(projectCohort) {
   const command = codexCommand(projectCohort);
-  const commandWindows = process.platform === "win32" ? command : `${quoteWindows(process.execPath)} ${quoteWindows(clientScriptPath)} --client=codex${projectCohort === undefined ? "" : ` --cohort=${projectCohort}`}`;
+  const argumentsList = ["--client=codex"];
+  if (projectCohort !== undefined) argumentsList.push(`--cohort=${projectCohort}`);
+  const trustedWorkspace = trustedWorkspaceArgument();
+  if (trustedWorkspace) argumentsList.push(trustedWorkspace);
+  const commandWindows = process.platform === "win32"
+    ? command
+    : [quoteWindows(process.execPath), quoteWindows(clientScriptPath), ...argumentsList.map(quoteWindows)].join(" ");
   return {
     type: "command",
     command,
@@ -96,6 +108,8 @@ function codexHookConfiguration(projectCohort) {
 function claudeHookSnippet(projectCohort) {
   const args = [clientScriptPath, "--client=claude"];
   if (projectCohort !== undefined) args.push(`--cohort=${projectCohort}`);
+  const trustedWorkspace = trustedWorkspaceArgument();
+  if (trustedWorkspace) args.push(trustedWorkspace);
   return {
     hooks: {
       UserPromptSubmit: [
@@ -157,7 +171,7 @@ function isCodexMemoryHookHandler(handler) {
   if (!isPlainObject(handler) || handler.type !== "command") return false;
   const commandText = [handler.command, handler.commandWindows].filter((value) => typeof value === "string").join("\n");
   return /(?:^|[\\/\"]|\s)memory-hook-client\.js(?:[\"\s]|$)/i.test(commandText)
-    && /(?:^|\s)--client=codex(?:\s|$)/.test(commandText);
+    && /(?:^|[\s"'])--client=codex(?=["'\s]|$)/.test(commandText);
 }
 
 function mergeCodexHookConfiguration(existing, addition) {

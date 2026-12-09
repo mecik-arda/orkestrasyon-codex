@@ -21,6 +21,10 @@ Hafıza, ana karar mekanizması değil; ana orkestratörün seçerek başvurduğ
 - Kullanıcının açık yazma niyeti olmadan yeni veya var olan notta mutasyon başlatma. Sohbette geçen “useful” gibi bir ifade tek başına yazma yetkisi değildir.
 - Vault'a dosya sistemi üzerinden doğrudan yazma; izinli MCP hafıza araçlarını kullan. DeepSeek'e Vault workspace'i verme.
 - Silme, taşıma veya birleştirme kararı otomatik verilmez. Çelişki veya kanıt eksikliğinde durumu açıkça bildir.
+- MCP araçlarında varsayılan scope `project` olur; startup'ta doğrulanan tam workspace/worktree kökü scope kimliğidir. Başka bir scope'u parametreye ekleyerek kendiliğinden yetki yaratılmaz.
+- `shared` yalnız açıkça istendiğinde ve kişisel config'in etkin/allowlisted workspace için izin verdiği kanıtlandığında kullanılır. Yeni notu shared'e doğrudan yazma; seçilmiş project draft'ını `expectedSourceSha256` ile `promote_memory` üzerinden kopyala ve kaynak notu koru.
+- `legacy` yalnız açıkça istendiğinde ve `memory.legacyWorkspaceHash` exact workspace eşleşmesi varsa salt-okunur kaynak olarak seçilebilir. Kullanıcı tek notu seçip güncel SHA-256'sını doğrulamadan kopyalama yapma; mevcut Vault'u otomatik fallback veya migration sayma.
+- Otomatik hook yalnız `memory.hookWorkspaceHashes` içinde exact allowlist'li proje scope'unu arar. Hook payload'ındaki çalışma dizini trusted workspace ile uyuşmazsa boş sonuç güvenli sonuçtur.
 
 ## Sonuç
 

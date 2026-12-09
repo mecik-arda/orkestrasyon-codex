@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { memoryScopeHash } from "../subagent-bridge/src/services/memory-scope.js";
 
 export const syntheticSmokeQuery = "hades-smoke-fixture-2026-11-03";
 export const syntheticSmokeRootPrefix = "hades-mcp-smoke-";
@@ -59,8 +60,8 @@ export function createSyntheticSmokeEnvironment(projectRoot, smokeRoot, inherite
   const profileRoot = path.join(resolvedSmokeRoot, "profile");
   const localAppDataRoot = path.join(profileRoot, "AppData", "Local");
   const configurationDirectory = path.join(resolvedSmokeRoot, "configuration");
-  fs.mkdirSync(path.join(vaultRoot, "03_Resources"), { recursive: true });
   fs.mkdirSync(configurationDirectory, { recursive: true });
+  fs.mkdirSync(vaultRoot, { recursive: true });
   fs.mkdirSync(path.join(profileRoot, "AppData", "Roaming"), { recursive: true });
   fs.mkdirSync(localAppDataRoot, { recursive: true });
 
@@ -71,7 +72,9 @@ export function createSyntheticSmokeEnvironment(projectRoot, smokeRoot, inherite
   fs.writeFileSync(configurationPath, `${JSON.stringify(configuration, null, 2)}\n`, "utf8");
   fs.copyFileSync(path.join(resolvedProjectRoot, "config", "agents.json"), agentsConfigurationPath);
 
-  const fixturePath = path.join(vaultRoot, "03_Resources", "Smoke.md");
+  const projectVaultRoot = path.join(localAppDataRoot, "subagent-bridge", "state", "memory-scopes", "projects", memoryScopeHash(resolvedProjectRoot));
+  const fixturePath = path.join(projectVaultRoot, "03_Resources", "Smoke.md");
+  fs.mkdirSync(path.dirname(fixturePath), { recursive: true });
   const fixtureContents = [
     "---",
     'title: "Synthetic MCP smoke fixture"',

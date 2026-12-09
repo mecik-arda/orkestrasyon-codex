@@ -16,7 +16,5 @@
 
 ## M2 Hook Geri Bildirimi
 
-- Hook geri bildirimi proje veya görev başarısını değil, gerçek bağlam enjeksiyonu yapılan tek bir session'ın `useful`, `partial` veya `not_useful` sonucunu ölçer.
-- Başka session etiketlenebilir; ancak gerçek `memory_hook_session` kaydı, doğru istemci ve gerçek session ID zorunludur.
-- Önce `hook:classify` ile `eligible_real_user`, sonra `hook:feedback` ile sonuç kaydedilir; `--session-id` olmadan komut çalıştırılmaz.
-- Session kaydı yoksa retroaktif ID, süre, uygunluk veya sentetik session üretilmez; gözlem M2 sayacına alınmaz.
+- M2 session disposition ve `useful`, `partial`, `not_useful` outcome etiketleme pilotu devre dışıdır. Kullanıcı açıkça yeniden başlatmadıkça M2 kayıt komutlarını çalıştırma.
+- M2 etiketleri kalıcı proje hafızasından ayrıdır; kullanıcı açıkça istemedikçe hafızayı otomatik arama, okuma veya yazma.

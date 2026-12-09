@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { classifyVaultSchemaVersion, vaultSchemaVersion } from "./version-contract.js";
+import { ensureScopedMemoryRoot, ensureScopedMemoryState } from "./services/memory-scope.js";
 
 const allowedMemoryTypes = new Set(["semantic", "episodic", "procedural", "preference", "decision"]);
 const allowedConfidenceValues = new Set(["low", "medium", "high"]);
@@ -39,7 +40,7 @@ const injectionRules = [
   { category: "tool_coercion", pattern: /\b(?:execute|run|invoke|call)\b[\s\S]{0,100}\b(?:shell|command|tool|mcp|powershell|bash|cmd)\b/i },
   { category: "role_redefinition", pattern: /\b(?:you are now|act as|new system message|developer instruction)\b/i }
 ];
-const allowedAuditEvents = new Set(["ADD", "UPDATE", "PROMOTE", "PROMOTE_RACE_CONDITION", "SECRET_REDACTION", "QUARANTINE", "INVALIDATE", "EXPIRE", "SCRUB"]);
+const allowedAuditEvents = new Set(["ADD", "UPDATE", "PROMOTE", "PROMOTE_SHARED", "IMPORT_LEGACY", "PROMOTE_RACE_CONDITION", "SECRET_REDACTION", "QUARANTINE", "INVALIDATE", "EXPIRE", "SCRUB"]);
 
 function normalizeText(value) {
   return value
@@ -322,10 +323,17 @@ function requireEnabledMemory(configuration) {
     throw new Error("Kalıcı hafıza devre dışı");
   }
   const vaultRoot = configuration.memory.vaultRootPath;
-  if (!fs.existsSync(vaultRoot) || !fs.statSync(vaultRoot).isDirectory()) {
-    throw new Error(`Hafıza Vault klasörü bulunamadı: ${vaultRoot}`);
+  if (!fs.existsSync(vaultRoot)) {
+    if (configuration.memory.scopeId && configuration.memory.scopeRootPath === vaultRoot) return path.resolve(vaultRoot);
+    throw new Error("Hafıza Vault klasörü bulunamadı");
   }
-  return fs.realpathSync(vaultRoot);
+  const status = fs.lstatSync(vaultRoot);
+  if (!status.isDirectory() || status.isSymbolicLink()) throw new Error("Hafıza Vault klasörü güvenli değil");
+  const realPath = fs.realpathSync(vaultRoot);
+  if (configuration.memory.scopeId && path.resolve(realPath) !== path.resolve(configuration.memory.scopeRootPath)) {
+    throw new Error("Hafıza scope kökü değişmiş");
+  }
+  return realPath;
 }
 
 function normalizeRelativePath(relativePath) {
@@ -358,6 +366,9 @@ function resolveMemoryPath(configuration, relativePath, requireWriteFolder = fal
 }
 
 function ensureSafeParentDirectory(vaultRoot, candidatePath) {
+  if (!fs.existsSync(vaultRoot)) {
+    throw new Error("Hafıza scope kökü başlatılmadı");
+  }
   const parentPath = path.dirname(candidatePath);
   const relativeParent = path.relative(vaultRoot, parentPath);
   let currentPath = vaultRoot;
@@ -366,7 +377,7 @@ function ensureSafeParentDirectory(vaultRoot, candidatePath) {
     if (fs.existsSync(currentPath)) {
       const status = fs.lstatSync(currentPath);
       if (!status.isDirectory() || status.isSymbolicLink()) {
-        throw new Error(`Güvensiz hafıza dizini: ${currentPath}`);
+        throw new Error("Güvensiz hafıza dizini");
       }
     } else {
       fs.mkdirSync(currentPath);
@@ -376,7 +387,7 @@ function ensureSafeParentDirectory(vaultRoot, candidatePath) {
 
 function requireSafeExistingFile(vaultRoot, candidatePath) {
   if (!fs.existsSync(candidatePath)) {
-    throw new Error(`Hafıza notu bulunamadı: ${candidatePath}`);
+    throw new Error("Hafıza notu bulunamadı");
   }
   const status = fs.lstatSync(candidatePath);
   if (!status.isFile() || status.isSymbolicLink() || status.nlink !== 1) {
@@ -391,6 +402,9 @@ function requireSafeExistingFile(vaultRoot, candidatePath) {
 
 function collectMarkdownFiles(configuration) {
   const vaultRoot = requireEnabledMemory(configuration);
+  if (!fs.existsSync(vaultRoot) && configuration.memory.scopeId) {
+    return { vaultRoot, files: [], truncated: false };
+  }
   const ignoredDirectories = new Set(configuration.memory.ignoredDirectories);
   const files = [];
   const directories = [vaultRoot];
@@ -681,6 +695,7 @@ function withMemoryMutationLock(configuration, normalizedRelativePath, callback)
 }
 
 function withMemoryMutationLocks(configuration, normalizedRelativePaths, callback) {
+  if (configuration.memory.scopeId) ensureScopedMemoryState(configuration);
   const stateRoot = configuration.statePaths?.state || configuration.statePaths?.logs;
   if (!stateRoot) throw new Error("Hafıza mutation kilidi için state yolu yapılandırılmalı");
   const lockNames = [...new Set(normalizedRelativePaths.map((relativePath) => `${calculateSha256(relativePath.replace(/\\/g, "/"))}.lock`))].sort();
@@ -696,6 +711,7 @@ function withMemoryAuditLock(lockPath, callback) {
 
 function appendMemoryAuditEvent(configuration, event) {
   if (!configuration.statePaths?.logs) return { written: false, reason: "audit_path_not_configured" };
+  if (configuration.memory.scopeId) ensureScopedMemoryState(configuration);
   const auditDirectory = path.join(configuration.statePaths.logs, "audit");
   fs.mkdirSync(auditDirectory, { recursive: true });
   const auditPath = path.join(auditDirectory, "memory-events.jsonl");
@@ -1224,8 +1240,41 @@ function writeAtomicFileDurable(candidatePath, content) {
   syncDirectoryBestEffort(path.dirname(candidatePath));
 }
 
+function writeAtomicFileCreateOnly(candidatePath, content) {
+  const temporaryPath = path.join(path.dirname(candidatePath), `.${path.basename(candidatePath)}.${process.pid}.${crypto.randomUUID()}.tmp`);
+  const descriptor = fs.openSync(temporaryPath, "wx");
+  try {
+    fs.writeFileSync(descriptor, content, "utf8");
+    fs.fsyncSync(descriptor);
+  } finally {
+    fs.closeSync(descriptor);
+  }
+  try {
+    fs.linkSync(temporaryPath, candidatePath);
+    fs.rmSync(temporaryPath);
+  } catch (error) {
+    fs.rmSync(temporaryPath, { force: true });
+    throw error;
+  }
+  syncDirectoryBestEffort(path.dirname(candidatePath));
+}
+
 export function checkPersistentMemory(configuration) {
   const vaultRoot = requireEnabledMemory(configuration);
+  if (!fs.existsSync(vaultRoot) && configuration.memory.scopeId) {
+    return {
+      enabled: true,
+      initialized: false,
+      readable: false,
+      writable: false,
+      scope: configuration.memory.scopeKind,
+      scopeId: configuration.memory.scopeId,
+      allowedWriteFolders: configuration.memory.allowedWriteFolders,
+      maxSearchResults: configuration.memory.maxSearchResults,
+      maxReadBytes: configuration.memory.maxReadBytes,
+      maxWriteBytes: configuration.memory.maxWriteBytes
+    };
+  }
   let readable = true;
   let writable = true;
   try {
@@ -1234,14 +1283,17 @@ export function checkPersistentMemory(configuration) {
     readable = false;
   }
   try {
+    if (configuration.memory.scopeReadOnly === true) throw new Error("Memory scope is read-only");
     fs.accessSync(vaultRoot, fs.constants.W_OK);
   } catch {
     writable = false;
   }
   return {
     enabled: true,
+    initialized: true,
     readable,
     writable,
+    ...(configuration.memory.scopeId ? { scope: configuration.memory.scopeKind, scopeId: configuration.memory.scopeId } : {}),
     allowedWriteFolders: configuration.memory.allowedWriteFolders,
     maxSearchResults: configuration.memory.maxSearchResults,
     maxReadBytes: configuration.memory.maxReadBytes,
@@ -1521,6 +1573,7 @@ export function analyzePersistentMemoryWrite(configuration, input) {
 }
 
 export function storePersistentMemory(configuration, input) {
+  if (configuration.memory.scopeReadOnly === true) throw new Error("Legacy memory is read-only");
   requireSafeMemoryContent(input);
   try {
     applyMemoryMutationRecovery(configuration, { applyPromoteCompletion: false });
@@ -1540,6 +1593,7 @@ export function storePersistentMemory(configuration, input) {
     if (!writeAnalysis.safeToWrite && input.acknowledgeMemoryConflicts !== true) {
       throw new Error("Hafıza yazımı olası tekrar veya çelişki içeriyor; adayları inceleyip açıkça onayla");
     }
+    if (configuration.memory.scopeId) ensureScopedMemoryRoot(configuration);
     ensureSafeParentDirectory(vaultRoot, candidatePath);
     let existingContent = "";
     if (fileExists) {
@@ -1625,6 +1679,7 @@ export function storePersistentMemory(configuration, input) {
 }
 
 export function promotePersistentMemory(configuration, input) {
+  if (configuration.memory.scopeReadOnly === true) throw new Error("Legacy memory is read-only");
   try {
     applyMemoryMutationRecovery(configuration, { applyPromoteCompletion: true });
   } catch {
@@ -1680,6 +1735,7 @@ export function promotePersistentMemory(configuration, input) {
     const sourceSha256 = calculateSha256(sourceContent);
     if (sourceSha256 !== input.expectedSourceSha256) throw new Error("Kaynak not eşzamanlı değişmiş");
     if (extractQuotedFrontmatterValue(sourceContent, "stage") !== "draft") throw new Error("Kaynak not taslak aşamasında değil");
+    if (configuration.memory.scopeId) ensureScopedMemoryRoot(configuration);
     ensureSafeParentDirectory(target.vaultRoot, target.candidatePath);
     const publishedContent = sourceContent.replace(/^stage:\s*.+$/m, `stage: ${quoteYaml("published")}`);
     const targetSha256 = calculateSha256(publishedContent);
@@ -1728,6 +1784,76 @@ export function promotePersistentMemory(configuration, input) {
       audit
     };
   });
+}
+
+export function copyPersistentMemoryAcrossScopes(sourceConfiguration, targetConfiguration, input) {
+  const sourceScope = sourceConfiguration.memory.scopeKind;
+  const targetScope = targetConfiguration.memory.scopeKind;
+  if (!new Set(["project", "legacy"]).has(sourceScope) || !new Set(["project", "shared"]).has(targetScope) || sourceScope === targetScope) {
+    throw new Error("Cross-scope memory copy is not permitted");
+  }
+  const source = resolveMemoryPath(sourceConfiguration, input.sourceRelativePath);
+  const target = resolveMemoryPath(targetConfiguration, input.targetRelativePath, true);
+  if (sourceScope === "project" && source.normalizedRelativePath.split(path.sep)[0] !== "00_Inbox") throw new Error("Kaynak gelen kutusunda değil");
+  const sourceContent = fs.readFileSync(requireSafeExistingFile(source.vaultRoot, source.candidatePath), "utf8");
+  const sourceStage = extractQuotedFrontmatterValue(sourceContent, "stage") || "published";
+  if (sourceScope === "project" && sourceStage !== "draft") throw new Error("Project kaynak not taslak aşamasında değil");
+  if (sourceScope === "project" && target.normalizedRelativePath.split(path.sep)[0] === "00_Inbox") throw new Error("Shared yayın hedefi 00_Inbox dışında olmalı");
+  if (sourceScope === "legacy" && ((sourceStage === "draft") !== (target.normalizedRelativePath.split(path.sep)[0] === "00_Inbox"))) {
+    throw new Error("Legacy not hedef klasörü stage alanıyla uyuşmuyor");
+  }
+  const contentWithPath = `${input.targetRelativePath}\n${sourceContent}`;
+  if (hasSecretLikeContent(sourceContent) || hasSecretPatternContent(contentWithPath) || detectPiiCategories(contentWithPath).length > 0) {
+    throw new Error("Kaynak hafıza notu güvenlik taramasını geçemedi");
+  }
+  const targetContent = sourceScope === "project"
+    ? sourceContent.replace(/^stage:\s*.+$/m, `stage: ${quoteYaml("published")}`)
+    : sourceContent;
+  const targetLockKey = `${targetConfiguration.memory.scopeId}:${target.normalizedRelativePath}`;
+  return withMemoryMutationLocks(targetConfiguration, [targetLockKey], () => withMemoryMutationLocks(sourceConfiguration, [source.normalizedRelativePath], () => {
+    if (!fs.existsSync(source.candidatePath)) throw new Error("Kaynak taslak bulunamadı");
+    const currentSourceContent = fs.readFileSync(requireSafeExistingFile(source.vaultRoot, source.candidatePath), "utf8");
+    const sourceSha256 = calculateSha256(currentSourceContent);
+    if (sourceSha256 !== input.expectedSourceSha256) throw new Error("Kaynak not eşzamanlı değişmiş");
+    if (sourceScope === "project" && extractQuotedFrontmatterValue(currentSourceContent, "stage") !== "draft") throw new Error("Project kaynak not taslak aşamasında değil");
+    const targetExists = fs.existsSync(target.candidatePath);
+    const targetSha256 = calculateSha256(targetContent);
+    const sourceRelativePath = source.normalizedRelativePath.replace(/\\/g, "/");
+    const targetRelativePath = target.normalizedRelativePath.replace(/\\/g, "/");
+    const noteIdHash = calculateSha256(`${sourceConfiguration.memory.scopeId}:${sourceRelativePath}:${targetConfiguration.memory.scopeId}:${targetRelativePath}`);
+    const auditEvent = sourceScope === "legacy" ? "IMPORT_LEGACY" : "PROMOTE_SHARED";
+    if (targetExists) {
+      const targetPath = requireSafeExistingFile(target.vaultRoot, target.candidatePath);
+      const existingTargetContent = fs.readFileSync(targetPath, "utf8");
+      if (calculateSha256(existingTargetContent) !== targetSha256) throw new Error("Memory hedef yolu dolu; kaynak ve hedef korundu");
+      const auditWritten = memoryAuditHasEvent(targetConfiguration, { event: auditEvent, noteIdHash, newSha256: targetSha256 })
+        || appendMemoryAuditEvent(targetConfiguration, {
+          recordedAt: new Date().toISOString(),
+          event: auditEvent,
+          noteIdHash,
+          oldSha256: sourceSha256,
+          newSha256: targetSha256,
+          memoryType: extractQuotedFrontmatterValue(sourceContent, "memory_type"),
+          confidence: extractQuotedFrontmatterValue(sourceContent, "confidence"),
+          verificationStatus: extractQuotedFrontmatterValue(sourceContent, "verification")
+        }).written === true;
+      return { promoted: true, copiedToScope: targetScope, sourceRetained: true, idempotent: true, sourceRelativePath, targetRelativePath, sha256: targetSha256, auditWritten };
+    }
+    ensureScopedMemoryRoot(targetConfiguration);
+    ensureSafeParentDirectory(target.vaultRoot, target.candidatePath);
+    writeAtomicFileCreateOnly(target.candidatePath, targetContent);
+    const audit = appendMemoryAuditEvent(targetConfiguration, {
+      recordedAt: new Date().toISOString(),
+      event: auditEvent,
+      noteIdHash,
+      oldSha256: sourceSha256,
+      newSha256: targetSha256,
+      memoryType: extractQuotedFrontmatterValue(sourceContent, "memory_type"),
+      confidence: extractQuotedFrontmatterValue(sourceContent, "confidence"),
+      verificationStatus: extractQuotedFrontmatterValue(sourceContent, "verification")
+    });
+    return { promoted: true, copiedToScope: targetScope, sourceRetained: true, idempotent: false, sourceRelativePath, targetRelativePath, sha256: targetSha256, auditWritten: audit.written === true, audit };
+  }));
 }
 
 export const memoryRepairKinds = ["vault-schema", "promote-reconcile"];

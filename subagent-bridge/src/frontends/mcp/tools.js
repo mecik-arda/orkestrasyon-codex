@@ -48,7 +48,30 @@ export const antigravityProbeFields = {
 
 export const antigravityProbeSchema = z.object(antigravityProbeFields).strict();
 
+export const memoryScopeSchema = z.enum(["project", "shared", "legacy"]).default("project");
+export const checkMemorySchema = z.object({ scope: memoryScopeSchema }).strict();
+export const searchMemorySchema = z.object({
+  scope: memoryScopeSchema,
+  query: z.string().min(2).max(500),
+  limit: z.number().int().min(1).max(20).default(5),
+  includeExpired: z.boolean().default(false),
+  includeDrafts: z.boolean().default(false)
+}).strict();
+export const readMemorySchema = z.object({
+  scope: memoryScopeSchema,
+  relativePath: z.string().min(3).max(500),
+  acknowledgeQuarantinedContent: z.boolean().default(false)
+}).strict();
+export const reviewMemorySchema = z.object({ scope: memoryScopeSchema }).strict();
+export const analyzeMemorySchema = z.object({
+  scope: memoryScopeSchema,
+  relativePath: z.string().min(3).max(500).optional(),
+  title: z.string().min(1).max(200),
+  content: z.string().min(1).max(60000)
+}).strict();
+
 export const storeMemorySchema = z.object({
+  scope: z.literal("project").default("project"),
   relativePath: z.string().min(3).max(500),
   title: z.string().min(1).max(200),
   content: z.string().min(1).max(60000),
@@ -61,7 +84,6 @@ export const storeMemorySchema = z.object({
   confidence: z.enum(["low", "medium", "high"]),
   verificationStatus: z.enum(["user-provided", "verified", "provisional"]),
   memoryType: z.enum(["semantic", "episodic", "procedural", "preference", "decision"]).optional(),
-  stage: z.enum(["draft", "published"]).optional(),
   reviewAfter: z.string().datetime().optional(),
   validUntil: z.string().datetime().optional(),
   taskId: z.string().min(1).max(120),
@@ -70,6 +92,22 @@ export const storeMemorySchema = z.object({
   acknowledgeInjectionRisk: z.boolean().default(false),
   expectedSha256: z.string().regex(/^[a-f0-9]{64}$/).optional()
 }).strict();
+
+export const promoteMemorySchema = z.object({
+  scope: memoryScopeSchema,
+  targetScope: z.enum(["project", "shared"]).default("project"),
+  sourceRelativePath: z.string().min(3).max(500),
+  targetRelativePath: z.string().min(3).max(500),
+  expectedSourceSha256: z.string().regex(/^[a-f0-9]{64}$/)
+}).strict();
+
+export function parseMemoryToolInput(schema, input) {
+  const result = schema.safeParse(input);
+  if (!result.success) {
+    throw new Error(`invalid memory tool arguments: ${result.error.issues.map((issue) => issue.message).join("; ")}`);
+  }
+  return result.data;
+}
 
 export const publicToolSchemas = {
   runClaudeSonnetAcceptancePilot: z.object({}).strict(),

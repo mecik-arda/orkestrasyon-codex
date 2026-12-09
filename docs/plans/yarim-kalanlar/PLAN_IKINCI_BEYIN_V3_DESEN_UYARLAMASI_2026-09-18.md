@@ -1,5 +1,7 @@
 # İkinci Beyin V3 Desen Uyarlaması Planı
 
+> Durum notu (2026-12-09): Bu planın hook/pilot bölümleri tarihsel tasarımı anlatır. Aktif Codex kullanımı manuel hale getirildi; global Codex hafıza hook'u kaldırıldı, hook workspace allowlist'i boş kaldı, M2 kayıtları temizlendi ve beş M2 skill'i emekliye ayrıldı. Güncel hafıza erişimi kullanıcı isteğiyle proje scope'unda çalışır; eski taslak hook kurulumunu yeniden etkinleştirme.
+
 Tarih: 2026-09-18
 Durum: Taslak plan; uygulama onayı bekliyor.
 

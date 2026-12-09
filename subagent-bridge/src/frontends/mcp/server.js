@@ -2,9 +2,10 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createRequire } from "node:module";
 import { z } from "zod";
 import { ANTIGRAVITY_ACTIVE_MODEL_ALIASES, ANTIGRAVITY_DISABLED_MODEL_ALIASES } from "../../adapters/antigravity-adapter.js";
-import { analyzePersistentMemoryWrite, checkPersistentMemory, promotePersistentMemory, readPersistentMemory, reviewPersistentMemory, searchPersistentMemory, storePersistentMemory } from "../../memory.js";
+import { analyzePersistentMemoryWrite, checkPersistentMemory, copyPersistentMemoryAcrossScopes, promotePersistentMemory, readPersistentMemory, reviewPersistentMemory, searchPersistentMemory, storePersistentMemory } from "../../memory.js";
+import { bindMemoryScope } from "../../services/memory-scope.js";
 import { capabilityProbeSchema, capabilityStatusValues, workspaceReadStatusValues } from "../../schemas/core-schemas.js";
-import { createMcpToolHandlers, publicToolSchemas, antigravityProbeSchema, storeMemorySchema } from "./tools.js";
+import { analyzeMemorySchema, checkMemorySchema, createMcpToolHandlers, parseMemoryToolInput, promoteMemorySchema, publicToolSchemas, antigravityProbeSchema, readMemorySchema, reviewMemorySchema, searchMemorySchema, storeMemorySchema } from "./tools.js";
 import { createRuleAttestation, RULE_ATTESTATION_MIME_TYPE, RULE_ATTESTATION_NAME, RULE_ATTESTATION_URI } from "./rule-attestation.js";
 import { createWorkspaceIdentity, WORKSPACE_IDENTITY_MIME_TYPE, WORKSPACE_IDENTITY_NAME, WORKSPACE_IDENTITY_URI } from "./workspace-identity.js";
 
@@ -54,6 +55,18 @@ function safe(handler) {
   };
 }
 
+function safeMemory(handler) {
+  return async (...args) => {
+    try {
+      return await handler(...args);
+    } catch (error) {
+      const response = errorResponse(error);
+      response.content[0].text = response.content[0].text.replace(/(?:[A-Za-z]:[\\/]|\/)[^\r\n]*/gu, "<path>");
+      return response;
+    }
+  };
+}
+
 function safeHealth(handler) {
   return async (...args) => {
     try {
@@ -61,6 +74,15 @@ function safeHealth(handler) {
     } catch {
       return errorResponse(new Error("health check unavailable"));
     }
+  };
+}
+
+function memoryScopeResult(result, scopedConfiguration) {
+  return {
+    ...result,
+    scope: scopedConfiguration.memory.scopeKind,
+    scopeId: scopedConfiguration.memory.scopeId,
+    workspaceHash: scopedConfiguration.memory.workspaceHash
   };
 }
 
@@ -146,69 +168,67 @@ export function createSubagentMcpServer({ runtime, configuration, trustedWorkspa
 
   server.registerTool("check_persistent_memory", {
     title: "Kalıcı hafıza bağlantısını kontrol et",
-    description: "Obsidian Vault erişimini, sınırları ve izinli yazma klasörlerini içerik veya secret göstermeden kontrol eder.",
-    inputSchema: {},
+    description: "Seçilen project/shared/legacy memory kapsamının durumunu, sınırlarını ve izinli yazma klasörlerini içerik veya mutlak yol göstermeden kontrol eder.",
+    inputSchema: checkMemorySchema.shape,
     annotations: readOnlyAnnotations
-  }, safe(async () => {
-    const result = checkPersistentMemory(configuration);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(checkMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const result = memoryScopeResult(checkPersistentMemory(scoped), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("search_persistent_memory", {
     title: "Kalıcı hafızada ara",
-    description: "Vault'un tamamını bağlama yüklemeden ilgili Markdown notlarını yerel olarak arar; secret içeriği engeller, injection şüphelilerini karantinaya alır ve güvenilmeyen sınırlı alıntılar döndürür.",
-    inputSchema: {
-      query: z.string().min(2).max(500),
-      limit: z.number().int().min(1).max(20).default(5),
-      includeExpired: z.boolean().default(false),
-      includeDrafts: z.boolean().default(false)
-    },
+    description: "Varsayılan project kapsamı veya açıkça seçilen yetkili shared/legacy kapsamındaki Markdown notlarını arar; secret içeriği engeller, injection şüphelilerini karantinaya alır ve güvenilmeyen sınırlı alıntılar döndürür.",
+    inputSchema: searchMemorySchema.shape,
     annotations: readOnlyAnnotations
-  }, safe(async (input) => {
-    const result = searchPersistentMemory(configuration, input);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(searchMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const result = memoryScopeResult(searchPersistentMemory(scoped, parsed), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("read_persistent_memory", {
     title: "Kalıcı hafıza notunu oku",
-    description: "Arama sonucunda seçilen tek bir Markdown notunu boyut, yol, secret ve prompt injection sınırlarıyla güvenilmeyen içerik olarak okur.",
-    inputSchema: {
-      relativePath: z.string().min(3).max(500),
-      acknowledgeQuarantinedContent: z.boolean().default(false)
-    },
+    description: "Seçilen scope içindeki tek bir Markdown notunu boyut, yol, secret ve prompt injection sınırlarıyla güvenilmeyen içerik olarak okur.",
+    inputSchema: readMemorySchema.shape,
     annotations: readOnlyAnnotations
-  }, safe(async (input) => {
-    const result = readPersistentMemory(configuration, input);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(readMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const result = memoryScopeResult(readPersistentMemory(scoped, parsed), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("review_persistent_memory", {
     title: "Kalıcı hafızayı denetle",
-    description: "Vault'u değiştirmeden taslak, süresi dolmuş, inceleme tarihi geçmiş, kaynağı eskimiş, düşük güvenli, geçersiz metadata veya konsolidasyon adaylarını raporlar.",
-    inputSchema: {},
+    description: "Seçilen scope'u değiştirmeden taslak, süresi dolmuş, inceleme tarihi geçmiş, kaynağı eskimiş, düşük güvenli, geçersiz metadata veya konsolidasyon adaylarını raporlar.",
+    inputSchema: reviewMemorySchema.shape,
     annotations: readOnlyAnnotations
-  }, safe(async () => {
-    const result = reviewPersistentMemory(configuration);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(reviewMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const result = memoryScopeResult(reviewPersistentMemory(scoped), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("analyze_memory_write", {
     title: "Kalıcı hafıza yazımını analiz et",
-    description: "Vault'u değiştirmeden yeni not için aynı gövdeli tekrarları ve aynı başlıklı olası çelişkileri bulur.",
-    inputSchema: {
-      relativePath: z.string().min(3).max(500).optional(),
-      title: z.string().min(1).max(200),
-      content: z.string().min(1).max(60000)
-    },
+    description: "Seçilen scope'u değiştirmeden yeni not için aynı gövdeli tekrarları ve aynı başlıklı olası çelişkileri bulur.",
+    inputSchema: analyzeMemorySchema.shape,
     annotations: readOnlyAnnotations
-  }, safe(async (input) => {
-    const result = analyzePersistentMemoryWrite(configuration, input);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(analyzeMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const result = memoryScopeResult(analyzePersistentMemoryWrite(scoped, parsed), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("store_persistent_memory", {
     title: "Kalıcı hafıza notunu sakla",
-    description: "Ana orkestratörün değerlendirdiği, kaynaklandırılmış, doğrulama metadata'sı bulunan ve secret içermeyen bir Markdown notunu izinli Vault klasörüne yazar.",
+    description: "Ana orkestratörün değerlendirdiği notu yalnız açık proje kapsamındaki izinli Vault klasörüne yerel taslak olarak yazar; shared Vault'a doğrudan yazmaz.",
     inputSchema: storeMemorySchema.shape,
     annotations: {
       readOnlyHint: false,
@@ -216,28 +236,33 @@ export function createSubagentMcpServer({ runtime, configuration, trustedWorkspa
       idempotentHint: false,
       openWorldHint: false
     }
-  }, safe(async (input) => {
-    const result = storePersistentMemory(configuration, input);
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(storeMemorySchema, input);
+    const scoped = bindMemoryScope(configuration, trustedWorkspace, "project");
+    const result = memoryScopeResult(storePersistentMemory(scoped, { ...parsed, stage: "draft" }), scoped);
     return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
   }));
 
   server.registerTool("promote_memory", {
     title: "Kalıcı hafıza taslağını yayınla",
-    description: "00_Inbox altındaki SHA-256 kontrollü taslağı çift kilit ve redacted audit ile yayın klasörüne taşır.",
-    inputSchema: {
-      sourceRelativePath: z.string().min(3).max(500),
-      targetRelativePath: z.string().min(3).max(500),
-      expectedSourceSha256: z.string().regex(/^[a-f0-9]{64}$/)
-    },
+    description: "Exact SHA-256 ile seçilen taslağı aynı scope'ta yayınlar veya tek bir seçilmiş legacy/proje notunu hedef scope'a kopyalar; kaynak not korunur.",
+    inputSchema: promoteMemorySchema.shape,
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: true,
       openWorldHint: false
     }
-  }, safe(async (input) => {
-    const result = promotePersistentMemory(configuration, input);
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }], structuredContent: result };
+  }, safeMemory(async (input) => {
+    const parsed = parseMemoryToolInput(promoteMemorySchema, input);
+    if (parsed.scope === "shared" && parsed.targetScope !== "shared") throw new Error("Shared memory cannot be promoted into a project scope");
+    const source = bindMemoryScope(configuration, trustedWorkspace, parsed.scope);
+    const crossScopeCopy = parsed.scope === "legacy" || (parsed.scope === "project" && parsed.targetScope === "shared");
+    const result = crossScopeCopy
+      ? copyPersistentMemoryAcrossScopes(source, bindMemoryScope(configuration, trustedWorkspace, parsed.targetScope), parsed)
+      : promotePersistentMemory(source, parsed);
+    const scopedResult = memoryScopeResult(result, source);
+    return { content: [{ type: "text", text: JSON.stringify(scopedResult, null, 2) }], structuredContent: scopedResult };
   }));
 
   server.registerTool("check_deepseek_subagent", {
